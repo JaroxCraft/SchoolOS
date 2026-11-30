@@ -1,7 +1,7 @@
 import * as Notifications from "expo-notifications";
 
 import { t } from "@/i18n";
-import { CHANNEL_ID, ensureChannel } from "@/lib/notifications";
+import { CHANNEL_ID, REMINDER_SOUND, ensureChannel } from "@/lib/notifications";
 
 export type ScheduledReminder = {
   id: string;
@@ -34,7 +34,7 @@ export async function sendTestReminder(reminder: ScheduledReminder | undefined) 
     content: {
       title: reminder?.title ?? t.notifications.test.title,
       body: reminder?.body ?? t.notifications.test.body,
-      sound: "default",
+      sound: REMINDER_SOUND,
       data: { entryId: null, ...reminder?.data },
     },
     trigger: {

@@ -1,3 +1,4 @@
+import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
 // Named: eslint-plugin-import does not find these enums on the namespace
 import { AndroidImportance, IosAuthorizationStatus } from "expo-notifications";
@@ -6,8 +7,20 @@ import { Linking, Platform } from "react-native";
 import { t } from "@/i18n";
 import type { Reminder } from "@/lib/reminders";
 
-// Android 8+ shows notifications only in a channel; the user can turn it off on its own
-export const CHANNEL_ID = "reminders";
+// The file name of the recorded sound, set by app.config.ts once assets/sounds holds the file
+const customSound =
+  typeof Constants.expoConfig?.extra?.reminderSound === "string"
+    ? Constants.expoConfig.extra.reminderSound
+    : undefined;
+export const REMINDER_SOUND = customSound ?? "default";
+
+// Android 8+ shows notifications only in a channel; the user can turn it off on its own. A channel
+// keeps its sound once created, so the default and the custom sound each have their own channel
+// and the one not in use is deleted.
+const DEFAULT_CHANNEL_ID = "reminders";
+const CUSTOM_SOUND_CHANNEL_ID = "reminders-sound";
+export const CHANNEL_ID = customSound ? CUSTOM_SOUND_CHANNEL_ID : DEFAULT_CHANNEL_ID;
+const OBSOLETE_CHANNEL_ID = customSound ? DEFAULT_CHANNEL_ID : CUSTOM_SOUND_CHANNEL_ID;
 
 export type NotificationPermission = "granted" | "denied" | "undetermined";
 
@@ -24,17 +37,22 @@ Notifications.setNotificationHandler({
 let channel: Promise<void> | undefined;
 export function ensureChannel() {
   if (Platform.OS !== "android") return Promise.resolve();
-  channel ??= Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-    name: t.notifications.channel.name,
-    description: t.notifications.channel.description,
-    importance: AndroidImportance.HIGH,
-  }).then(
-    () => undefined,
-    (error) => {
-      channel = undefined;
-      throw error;
-    }
-  );
+  channel ??= Notifications.deleteNotificationChannelAsync(OBSOLETE_CHANNEL_ID)
+    .then(() =>
+      Notifications.setNotificationChannelAsync(CHANNEL_ID, {
+        name: t.notifications.channel.name,
+        description: t.notifications.channel.description,
+        importance: AndroidImportance.HIGH,
+        ...(customSound && { sound: customSound }),
+      })
+    )
+    .then(
+      () => undefined,
+      (error) => {
+        channel = undefined;
+        throw error;
+      }
+    );
   return channel;
 }
 
@@ -84,7 +102,7 @@ async function apply(reminders: Reminder[]) {
       content: {
         title: reminder.title,
         body: reminder.body,
-        sound: "default",
+        sound: REMINDER_SOUND,
         // `at`: the planned time, which the system does not report back the same way on iOS and
         // Android; read by the development tools in the settings
         data: { entryId: reminder.entryId, at: reminder.date.getTime() },
