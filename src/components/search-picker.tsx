@@ -10,6 +10,7 @@ import { useSymbol } from "@/hooks/use-symbol";
 import { t } from "@/i18n";
 import { editAction } from "@/lib/confirm-delete";
 import { saveFailed } from "@/lib/save-failed";
+import { matchesSearch } from "@/lib/search";
 import { SYSTEM_COLORS } from "@/lib/system-colors";
 
 // "None" in every picker and select: no subject ("General"), no teacher ("None"), a free period
@@ -77,11 +78,8 @@ export function usePickerSections<T extends { id: number }>(
 ) {
   const ink = useInk();
   const check = useSymbol("checkmark", "check");
-  const search = query.trim().toLocaleLowerCase();
-  const matches = items.filter(
-    (item) =>
-      !search || getSearchText(item).some((text) => text?.toLocaleLowerCase().includes(search))
-  );
+  const search = query.trim();
+  const matches = items.filter((item) => matchesSearch(search, getSearchText(item)));
 
   const choose = (next: number) => {
     if (next !== value) {
