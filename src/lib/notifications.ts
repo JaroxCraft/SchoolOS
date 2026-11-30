@@ -5,22 +5,24 @@ import { AndroidImportance, IosAuthorizationStatus } from "expo-notifications";
 import { Linking, Platform } from "react-native";
 
 import { t } from "@/i18n";
+import {
+  channelIdFor,
+  NOTIFICATION_EVENTS,
+  type NotificationEvent,
+  obsoleteChannelIds,
+  parseNotificationSounds,
+} from "@/lib/notification-sounds";
 import type { Reminder } from "@/lib/reminders";
 
-// The file name of the recorded sound, set by app.config.ts once assets/sounds holds the file
-const customSound =
-  typeof Constants.expoConfig?.extra?.reminderSound === "string"
-    ? Constants.expoConfig.extra.reminderSound
-    : undefined;
-export const REMINDER_SOUND = customSound ?? "default";
+// The recorded sounds that exist, set by app.config.ts for the files in assets/sounds
+const sounds = parseNotificationSounds(Constants.expoConfig?.extra?.notificationSounds);
 
-// Android 8+ shows notifications only in a channel; the user can turn it off on its own. A channel
-// keeps its sound once created, so the default and the custom sound each have their own channel
-// and the one not in use is deleted.
-const DEFAULT_CHANNEL_ID = "reminders";
-const CUSTOM_SOUND_CHANNEL_ID = "reminders-sound";
-export const CHANNEL_ID = customSound ? CUSTOM_SOUND_CHANNEL_ID : DEFAULT_CHANNEL_ID;
-const OBSOLETE_CHANNEL_ID = customSound ? DEFAULT_CHANNEL_ID : CUSTOM_SOUND_CHANNEL_ID;
+// Where a notification of the event goes: the recorded sound, or the default one without a file.
+// Android 8+ shows notifications only in a channel, which holds the sound; the user can turn it
+// off on its own.
+export function deliveryOf(event: NotificationEvent) {
+  return { sound: sounds[event] ?? "default", channelId: channelIdFor(event, sounds) };
+}
 
 export type NotificationPermission = "granted" | "denied" | "undetermined";
 
@@ -33,18 +35,24 @@ Notifications.setNotificationHandler({
   }),
 });
 
-// Android 13+ only shows the permission dialog once a channel exists. Created once per session.
+// Android 13+ only shows the permission dialog once a channel exists. Created once per session,
+// one per event; channels no longer in use are deleted.
 let channel: Promise<void> | undefined;
 export function ensureChannel() {
   if (Platform.OS !== "android") return Promise.resolve();
-  channel ??= Notifications.deleteNotificationChannelAsync(OBSOLETE_CHANNEL_ID)
+  channel ??= Promise.all(
+    obsoleteChannelIds(sounds).map((id) => Notifications.deleteNotificationChannelAsync(id))
+  )
     .then(() =>
-      Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-        name: t.notifications.channel.name,
-        description: t.notifications.channel.description,
-        importance: AndroidImportance.HIGH,
-        ...(customSound && { sound: customSound }),
-      })
+      Promise.all(
+        NOTIFICATION_EVENTS.map((event) =>
+          Notifications.setNotificationChannelAsync(deliveryOf(event).channelId, {
+            ...t.notifications.channels[event],
+            importance: AndroidImportance.HIGH,
+            ...(sounds[event] && { sound: sounds[event] }),
+          })
+        )
+      )
     )
     .then(
       () => undefined,
@@ -97,20 +105,22 @@ async function apply(reminders: Reminder[]) {
   }
   await Notifications.cancelAllScheduledNotificationsAsync();
   for (const reminder of reminders) {
+    const { sound, channelId } = deliveryOf(reminder.kind);
     await Notifications.scheduleNotificationAsync({
       identifier: reminder.id,
       content: {
         title: reminder.title,
         body: reminder.body,
-        sound: REMINDER_SOUND,
+        sound,
         // `at`: the planned time, which the system does not report back the same way on iOS and
-        // Android; read by the development tools in the settings
-        data: { entryId: reminder.entryId, at: reminder.date.getTime() },
+        // Android; `kind`: the event, so a copy sent from the development tools sounds the same.
+        // Both are read by the development tools in the settings.
+        data: { entryId: reminder.entryId, at: reminder.date.getTime(), kind: reminder.kind },
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
         date: reminder.date,
-        channelId: CHANNEL_ID,
+        channelId,
       },
     });
   }
