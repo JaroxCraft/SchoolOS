@@ -5,6 +5,7 @@ import { describe, expect, test } from "bun:test";
 import type { Lesson, Period } from "@/db/schema";
 import { minutesOf, type Weekday } from "@/lib/dates";
 import {
+  defaultDay,
   lessonBlocks,
   lessonCountdown,
   lessonState,
@@ -128,6 +129,26 @@ describe("school days", () => {
       { weekday: 4, date: "2026-11-26" },
       { weekday: 5, date: "2026-11-27" },
     ]);
+  });
+});
+
+describe("default day", () => {
+  test("today until the last lesson ends, then the next school day", () => {
+    expect(defaultDay(lessons, periods, at(MONDAY, "10:59"))).toBe(MONDAY);
+    expect(defaultDay(lessons, periods, at(MONDAY, "11:00"))).toBe(TUESDAY);
+    expect(defaultDay(lessons, periods, at(TUESDAY, "09:05"))).toBe(THURSDAY);
+  });
+
+  test("after the last school day of the week it is the first one of the next", () => {
+    expect(defaultDay(lessons, periods, at(THURSDAY, "20:00"))).toBe("2026-11-23");
+    const withFriday = [...lessons, lesson(5, 11, GERMAN, "B2")];
+    expect(defaultDay(withFriday, periods, at("2026-11-20", "18:00"))).toBe("2026-11-23");
+  });
+
+  test("a day without lessons stays today, and so does an empty timetable", () => {
+    expect(defaultDay(lessons, periods, at("2026-11-18", "20:00"))).toBe("2026-11-18");
+    expect(defaultDay(lessons, periods, at("2026-11-21", "20:00"))).toBe("2026-11-21");
+    expect(defaultDay([], periods, at(MONDAY, "20:00"))).toBe(MONDAY);
   });
 });
 
