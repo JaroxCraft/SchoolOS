@@ -5,17 +5,18 @@ import { RowActions } from "@/components/row-actions";
 import type { RowComponent } from "@/components/rows";
 import { SubjectDot } from "@/components/subject-dot";
 import { TaskCheckbox, toggleHaptic } from "@/components/task-checkbox";
-import type { Entry, Subject } from "@/db/schema";
+import type { Entry, Period, Subject } from "@/db/schema";
 import { checkOffEntry } from "@/hooks/use-entry-placement";
 import { type Ink, useInk } from "@/hooks/use-ink";
 import { t } from "@/i18n";
 import { deleteAction, editAction, entryDeletion } from "@/lib/confirm-delete";
 import { contrastRatio, MIN_TEXT_CONTRAST, textOn } from "@/lib/contrast";
 import { shortDueLabel } from "@/lib/dates";
-import { isOverdue } from "@/lib/entry-status";
+import { isDueTomorrow, isOverdue } from "@/lib/entry-status";
 import { NO_SUBJECT_LABEL } from "@/lib/entry-types";
 import { openEntry } from "@/lib/routes";
 import type { RowAction } from "@/lib/row-action";
+import type { Now } from "@/lib/schedule";
 import { NO_SUBJECT_COLOR } from "@/lib/subject-colors";
 import { SYSTEM_COLORS } from "@/lib/system-colors";
 import { typography } from "@/lib/typography";
@@ -23,7 +24,8 @@ import { typography } from "@/lib/typography";
 type EntryRowProps = {
   entry: Entry;
   subject: Subject | undefined;
-  today: string;
+  now: Now;
+  periods: Period[];
 };
 
 // The subject in its color; a color too close to the row's background (yellow on white) becomes
@@ -45,9 +47,10 @@ function SubjectLabel({ color, ink, children }: { color: string; ink: Ink; child
   );
 }
 
-function entryItem({ entry, subject, today }: EntryRowProps, ink: Ink) {
-  const overdue = isOverdue(entry, today);
-  const due = shortDueLabel(entry.date, today);
+function entryItem({ entry, subject, now, periods }: EntryRowProps, ink: Ink) {
+  const overdue = isOverdue(entry, now, periods);
+  const red = overdue || isDueTomorrow(entry, now.date);
+  const due = shortDueLabel(entry.date, now.date);
 
   return (
     <ListItem
@@ -71,7 +74,7 @@ function entryItem({ entry, subject, today }: EntryRowProps, ink: Ink) {
           </SubjectLabel>
           <Text
             numberOfLines={1}
-            {...typography("footnote", { color: overdue ? ink.danger : ink.secondary })}>
+            {...typography("footnote", { color: red ? ink.danger : ink.secondary, bold: overdue })}>
             {due}
           </Text>
         </Row>

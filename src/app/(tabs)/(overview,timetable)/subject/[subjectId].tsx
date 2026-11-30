@@ -98,7 +98,7 @@ export default function SubjectDetailScreen() {
             <Text textStyle={{ color: ink.secondary }}>{t.school.subjectDetail.noOpenEntries}</Text>
           )}
           {openEntries.map((entry) => (
-            <EntryRow key={entry.id} entry={entry} subject={subject} today={now.date} />
+            <EntryRow key={entry.id} entry={entry} subject={subject} now={now} periods={periods} />
           ))}
           <ActionRow
             label={t.entries.add}

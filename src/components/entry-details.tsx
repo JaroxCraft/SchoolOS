@@ -11,7 +11,7 @@ import { useNow } from "@/hooks/use-now";
 import { t } from "@/i18n";
 import { confirmDelete, entryDeletion } from "@/lib/confirm-delete";
 import { formatDate, relativeDay } from "@/lib/dates";
-import { isOverdue } from "@/lib/entry-status";
+import { isDueTomorrow, isOverdue } from "@/lib/entry-status";
 import { ENTRY_TYPE_INFO } from "@/lib/entry-types";
 import { findById } from "@/lib/find";
 import { periodLabel, periodNumber } from "@/lib/schedule";
@@ -29,7 +29,8 @@ type EntryDetailsProps = {
 // form. The sections follow those of the form, without the fields that are empty.
 export function EntryDetails({ entry, subjects, periods, onEdit }: EntryDetailsProps) {
   const ink = useInk();
-  const { date: today } = useNow();
+  const now = useNow();
+  const red = isOverdue(entry, now, periods) || isDueTomorrow(entry, now.date);
   const info = ENTRY_TYPE_INFO[entry.type];
   const subject = findById(subjects, entry.subjectId);
   const period = findById(periods, entry.periodId);
@@ -47,8 +48,8 @@ export function EntryDetails({ entry, subjects, periods, onEdit }: EntryDetailsP
         <DetailRow
           symbol={{ sf: "calendar", md: "calendar_today" }}
           trailing={
-            <Text textStyle={{ color: isOverdue(entry, today) ? ink.danger : ink.secondary }}>
-              {relativeDay(entry.date, today)}
+            <Text textStyle={{ color: red ? ink.danger : ink.secondary }}>
+              {relativeDay(entry.date, now.date)}
             </Text>
           }>
           {formatDate(entry.date)}
