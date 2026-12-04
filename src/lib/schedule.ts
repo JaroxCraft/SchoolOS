@@ -129,6 +129,12 @@ export function schoolEnd(weekday: Weekday, lessons: Lesson[], periods: Period[]
   return ends.length > 0 ? Math.max(...ends) : null;
 }
 
+// The day the timetable opens on: today, or the next school day once today's last lesson is over
+export function defaultDay(lessons: Lesson[], periods: Period[], now: Now): string {
+  const end = schoolEnd(isoWeekday(now.date), lessons, periods);
+  return end !== null && now.minutes >= end ? nextSchoolDay(now.date, lessons) : now.date;
+}
+
 function lessonsOn(date: string, lessons: Lesson[], periods: Period[]): LessonOccurrence[] {
   const weekday = isoWeekday(date);
   return periods.flatMap((period) => {

@@ -22,9 +22,9 @@ import { WeekStrip } from "@/components/week-strip";
 import { useLessons, usePeriods, useSubjects, useTeachers } from "@/db/queries";
 import { useNow } from "@/hooks/use-now";
 import { t } from "@/i18n";
-import type { Weekday } from "@/lib/dates";
+import type { IsoDate, Weekday } from "@/lib/dates";
 import { openScreen, SCHOOL_ROUTES } from "@/lib/routes";
-import { schoolWeek, shownWeekday, visiblePeriods } from "@/lib/schedule";
+import { defaultDay, schoolWeek, shownWeekday, visiblePeriods } from "@/lib/schedule";
 
 const PADDING = 16;
 // A 50-minute lesson is 80 pt tall in the day view, 55 pt in the week view
@@ -47,16 +47,18 @@ export default function TimetableScreen() {
   const insets = useSafeAreaInsets();
   const [frameHeight, setFrameHeight] = useState(0);
 
-  const days = schoolWeek(now.date);
-
   const [mode, setMode] = useState<Mode>("day");
-  const todaySelection = shownWeekday(now.date);
-  const [selected, setSelected] = useState(todaySelection);
-  const [selectedOn, setSelectedOn] = useState(now.date);
-  if (selectedOn !== now.date) {
-    setSelectedOn(now.date);
-    setSelected(todaySelection);
+  // A day the user picked stays until the date changes; otherwise the timetable follows the clock
+  const [chosen, setChosen] = useState<IsoDate | null>(null);
+  const [chosenOn, setChosenOn] = useState(now.date);
+  if (chosenOn !== now.date) {
+    setChosenOn(now.date);
+    setChosen(null);
   }
+  const defaultDate = defaultDay(lessons, periods, now);
+  const shownDate = chosen ?? defaultDate;
+  const days = schoolWeek(shownDate);
+  const selected = shownWeekday(shownDate);
 
   const shown = visiblePeriods(lessons, periods);
   if (shown.length === 0) {
@@ -79,7 +81,7 @@ export default function TimetableScreen() {
     pager.current?.scrollTo({ x: (weekday - 1) * width, animated });
 
   const selectDay = (weekday: Weekday) => {
-    setSelected(weekday);
+    setChosen(days[weekday - 1].date);
     if (mode === "week") {
       setMode("day");
       return;
@@ -90,7 +92,7 @@ export default function TimetableScreen() {
   const selectPage = (page: number) => {
     const index = Math.min(Math.max(page, 0), days.length - 1);
     const weekday = days[index].weekday;
-    if (weekday !== selected) setSelected(weekday);
+    if (weekday !== selected) setChosen(days[index].date);
   };
 
   // When the finger lifts, the week row switches to the day the page will come to rest on, so the
@@ -164,7 +166,7 @@ export default function TimetableScreen() {
 
         {mode === "day" ? (
           <ScrollView
-            key={now.date}
+            key={`${now.date}:${defaultDate}`}
             ref={pager}
             horizontal
             pagingEnabled
