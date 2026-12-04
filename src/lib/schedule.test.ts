@@ -6,6 +6,7 @@ import type { Lesson, Period } from "@/db/schema";
 import { minutesOf, type Weekday } from "@/lib/dates";
 import {
   lessonBlocks,
+  lessonCountdown,
   lessonState,
   nextLessons,
   nextSchoolDay,
@@ -155,4 +156,46 @@ test("periods are numbered from 1 in the order of the grid", () => {
 test("the timetable shows only the periods from the first to the last one with a lesson", () => {
   const middle = [lesson(1, 12, MATH, null), lesson(3, 13, GERMAN, null)];
   expect(visiblePeriods(middle, periods).map((period) => period.id)).toEqual([12, 13]);
+});
+
+describe("lessonCountdown", () => {
+  const at = (date: string, periodId: number) => ({
+    date,
+    lesson: lesson(1, periodId, MATH, null),
+    period: periods.find((period) => period.id === periodId)!,
+  });
+  const now = (date: string, time: string) => ({ date, minutes: minutesOf(time) });
+
+  test("counts minutes until the start on the same day", () => {
+    expect(lessonCountdown(at(MONDAY, 12), now(MONDAY, "08:08"))).toEqual({
+      kind: "startsIn",
+      minutes: 12,
+    });
+    expect(lessonCountdown(at(MONDAY, 12), now(MONDAY, "08:19"))).toEqual({
+      kind: "startsIn",
+      minutes: 1,
+    });
+  });
+
+  test("counts until the end from the start minute on", () => {
+    expect(lessonCountdown(at(MONDAY, 12), now(MONDAY, "08:20"))).toEqual({
+      kind: "endsIn",
+      minutes: 45,
+    });
+    expect(lessonCountdown(at(MONDAY, 12), now(MONDAY, "09:04"))).toEqual({
+      kind: "endsIn",
+      minutes: 1,
+    });
+  });
+
+  test("counts across days and the weekend", () => {
+    expect(lessonCountdown(at(TUESDAY, 11), now(MONDAY, "16:00"))).toEqual({
+      kind: "startsIn",
+      minutes: 15 * 60 + 30,
+    });
+    expect(lessonCountdown(at("2026-11-23", 11), now("2026-11-20", "15:00"))).toEqual({
+      kind: "startsIn",
+      minutes: 2 * 24 * 60 + 16 * 60 + 30,
+    });
+  });
 });

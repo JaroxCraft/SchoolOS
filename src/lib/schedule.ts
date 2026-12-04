@@ -2,7 +2,14 @@
 // start time (as returned by usePeriods); times are compared as minutes since midnight.
 import type { Lesson, LessonDraft, Period } from "@/db/schema";
 import { t } from "@/i18n";
-import { addDays, isoWeekday, minutesOf, SCHOOL_WEEKDAYS, type Weekday } from "@/lib/dates";
+import {
+  addDays,
+  daysBetween,
+  isoWeekday,
+  minutesOf,
+  SCHOOL_WEEKDAYS,
+  type Weekday,
+} from "@/lib/dates";
 
 export type Now = { date: string; minutes: number };
 
@@ -184,4 +191,16 @@ export function nextLessons(lessons: Lesson[], periods: Period[], now: Now): Les
   );
   if (remaining.length > 0) return remaining;
   return lessonsOn(nextSchoolDay(now.date, lessons), lessons, periods);
+}
+
+export type LessonCountdown = { kind: "startsIn" | "endsIn"; minutes: number };
+
+// Minutes until the lesson starts, or until it ends while it is in progress. Always at least 1: a
+// lesson is in progress from its start minute, so it never "starts in 0 minutes".
+export function lessonCountdown({ date, period }: LessonOccurrence, now: Now): LessonCountdown {
+  const { start, end } = spanOf(period);
+  const offset = daysBetween(now.date, date) * 24 * 60 - now.minutes;
+  return offset + start <= 0
+    ? { kind: "endsIn", minutes: offset + end }
+    : { kind: "startsIn", minutes: offset + start };
 }
