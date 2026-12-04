@@ -2,7 +2,7 @@ import { Stack } from "expo-router";
 import type { ReactNode } from "react";
 
 import { FormList } from "@/components/form-list";
-import { useSaveButton } from "@/hooks/use-header-button";
+import { useEditButton, useSaveButton } from "@/hooks/use-header-button";
 
 export type SheetFormProps = {
   title: string;
@@ -14,6 +14,18 @@ export type SheetFormProps = {
   children: ReactNode;
 };
 
+export type SheetDetailsProps = {
+  title: string;
+  onEdit: () => void;
+  children: ReactNode;
+};
+
+// Wraps the whole screen of a sheet. iOS keeps track of its presentation there (sheet-form.ios.tsx);
+// Android has nothing to wait for.
+export function SheetPresentation({ children }: { children: ReactNode }) {
+  return children;
+}
+
 export function SheetForm({ title, canSave, onSave, children }: SheetFormProps) {
   const saveButton = useSaveButton();
 
@@ -24,6 +36,22 @@ export function SheetForm({ title, canSave, onSave, children }: SheetFormProps) 
         {saveButton && (
           <Stack.Toolbar.Button {...saveButton} disabled={!canSave} onPress={onSave} />
         )}
+      </Stack.Toolbar>
+      <FormList>{children}</FormList>
+    </>
+  );
+}
+
+// The details of something in a sheet, read-only, with a pencil that switches to its form. Closed
+// with the back arrow of the header.
+export function SheetDetails({ title, onEdit, children }: SheetDetailsProps) {
+  const editButton = useEditButton();
+
+  return (
+    <>
+      <Stack.Title>{title}</Stack.Title>
+      <Stack.Toolbar placement="right">
+        {editButton && <Stack.Toolbar.Button {...editButton} onPress={onEdit} />}
       </Stack.Toolbar>
       <FormList>{children}</FormList>
     </>
