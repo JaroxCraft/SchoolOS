@@ -1,13 +1,28 @@
+import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
 // Named: eslint-plugin-import does not find these enums on the namespace
 import { AndroidImportance, IosAuthorizationStatus } from "expo-notifications";
 import { Linking, Platform } from "react-native";
 
 import { t } from "@/i18n";
+import {
+  channelIdFor,
+  NOTIFICATION_EVENTS,
+  type NotificationEvent,
+  obsoleteChannelIds,
+  parseNotificationSounds,
+} from "@/lib/notification-sounds";
 import type { Reminder } from "@/lib/reminders";
 
-// Android 8+ shows notifications only in a channel; the user can turn it off on its own
-export const CHANNEL_ID = "reminders";
+// The recorded sounds that exist, set by app.config.ts for the files in assets/sounds
+const sounds = parseNotificationSounds(Constants.expoConfig?.extra?.notificationSounds);
+
+// Where a notification of the event goes: the recorded sound, or the default one without a file.
+// Android 8+ shows notifications only in a channel, which holds the sound; the user can turn it
+// off on its own.
+export function deliveryOf(event: NotificationEvent) {
+  return { sound: sounds[event] ?? "default", channelId: channelIdFor(event, sounds) };
+}
 
 export type NotificationPermission = "granted" | "denied" | "undetermined";
 
@@ -20,21 +35,32 @@ Notifications.setNotificationHandler({
   }),
 });
 
-// Android 13+ only shows the permission dialog once a channel exists. Created once per session.
+// Android 13+ only shows the permission dialog once a channel exists. Created once per session,
+// one per event; channels no longer in use are deleted.
 let channel: Promise<void> | undefined;
 export function ensureChannel() {
   if (Platform.OS !== "android") return Promise.resolve();
-  channel ??= Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-    name: t.notifications.channel.name,
-    description: t.notifications.channel.description,
-    importance: AndroidImportance.HIGH,
-  }).then(
-    () => undefined,
-    (error) => {
-      channel = undefined;
-      throw error;
-    }
-  );
+  channel ??= Promise.all(
+    obsoleteChannelIds(sounds).map((id) => Notifications.deleteNotificationChannelAsync(id))
+  )
+    .then(() =>
+      Promise.all(
+        NOTIFICATION_EVENTS.map((event) =>
+          Notifications.setNotificationChannelAsync(deliveryOf(event).channelId, {
+            ...t.notifications.channels[event],
+            importance: AndroidImportance.HIGH,
+            ...(sounds[event] && { sound: sounds[event] }),
+          })
+        )
+      )
+    )
+    .then(
+      () => undefined,
+      (error) => {
+        channel = undefined;
+        throw error;
+      }
+    );
   return channel;
 }
 
@@ -79,20 +105,22 @@ async function apply(reminders: Reminder[]) {
   }
   await Notifications.cancelAllScheduledNotificationsAsync();
   for (const reminder of reminders) {
+    const { sound, channelId } = deliveryOf(reminder.kind);
     await Notifications.scheduleNotificationAsync({
       identifier: reminder.id,
       content: {
         title: reminder.title,
         body: reminder.body,
-        sound: "default",
+        sound,
         // `at`: the planned time, which the system does not report back the same way on iOS and
-        // Android; read by the development tools in the settings
-        data: { entryId: reminder.entryId, at: reminder.date.getTime() },
+        // Android; `kind`: the event, so a copy sent from the development tools sounds the same.
+        // Both are read by the development tools in the settings.
+        data: { entryId: reminder.entryId, at: reminder.date.getTime(), kind: reminder.kind },
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
         date: reminder.date,
-        channelId: CHANNEL_ID,
+        channelId,
       },
     });
   }
