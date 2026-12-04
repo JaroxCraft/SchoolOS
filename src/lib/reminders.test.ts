@@ -4,7 +4,12 @@ import { expect, test } from "bun:test";
 
 import type { Entry, Lesson, Period, Settings, Subject } from "@/db/schema";
 import { addDays, toISODate } from "@/lib/dates";
-import { type DeliveredReminder, planReminders, staleReminders } from "@/lib/reminders";
+import {
+  type DeliveredReminder,
+  planReminders,
+  reminderEntryIds,
+  staleReminders,
+} from "@/lib/reminders";
 
 const MONDAY = "2026-11-16";
 const MATH = 1;
@@ -101,6 +106,17 @@ test("the summary goes once the second reminder of the same day has arrived", ()
 test("a notification without the reminder data stays", () => {
   const unknown: DeliveredReminder = { id: "test", data: { entryIds: [] } };
   expect(staleReminders([unknown, { id: "old", data: undefined }], [], FRIDAY)).toEqual([]);
+});
+
+test("a reminder from an older version is read from its single entryId", () => {
+  const single: DeliveredReminder = { id: `summary-${FRIDAY}`, data: { entryId: 1, at: 0 } };
+  const several: DeliveredReminder = { id: `second-${FRIDAY}`, data: { entryId: null, at: 0 } };
+  // A tap opens the single entry, the one about several entries the agenda
+  expect(reminderEntryIds(single.data)).toEqual([1]);
+  expect(reminderEntryIds(several.data)).toEqual([]);
+  expect(staleReminders([single], [open(1)], FRIDAY)).toEqual([]);
+  expect(staleReminders([single], [done(1)], FRIDAY)).toEqual([single.id]);
+  expect(staleReminders([several], [], FRIDAY)).toEqual([]);
 });
 
 test("a planned reminder goes once the entries it lists are checked off", () => {

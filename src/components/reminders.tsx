@@ -18,7 +18,7 @@ import {
 import { useNow } from "@/hooks/use-now";
 import { useOnAppActive } from "@/hooks/use-on-app-active";
 import { dismissStaleReminders, scheduleReminders } from "@/lib/notifications";
-import { planReminders } from "@/lib/reminders";
+import { planReminders, reminderEntryIds } from "@/lib/reminders";
 import { openEntry } from "@/lib/routes";
 
 function openReminder(
@@ -28,8 +28,8 @@ function openReminder(
   Notifications.clearLastNotificationResponse();
   if (response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
   // One entry opens it, several the agenda
-  const entryIds = response.notification.request.content.data?.entryIds;
-  const entryId = Array.isArray(entryIds) && entryIds.length === 1 ? entryIds[0] : undefined;
+  const entryIds = reminderEntryIds(response.notification.request.content.data);
+  const entryId = entryIds.length === 1 ? entryIds[0] : undefined;
   if (typeof entryId !== "number") {
     // With a sheet open (the settings, an entry), router.navigate would push the tabs once more,
     // presented as a sheet of their own on top. Instead the root stack goes back to the tabs
