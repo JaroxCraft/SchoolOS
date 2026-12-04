@@ -5,8 +5,9 @@ import { readFileSync } from "node:fs";
 import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 
-import { ENTRY_TYPES, type Entry, type EntryType } from "@/db/schema";
-import { completePastEvents, isOverdue, placeEntries } from "@/lib/entry-status";
+import { ENTRY_TYPES, type Entry, type EntryType, type Period } from "@/db/schema";
+import { minutesOf } from "@/lib/dates";
+import { completePastEvents, isDueTomorrow, isOverdue, placeEntries } from "@/lib/entry-status";
 
 let nextId = 1;
 function entry(date: string, completed = false, type: EntryType = "homework"): Entry {
@@ -47,10 +48,45 @@ describe("placeEntries", () => {
   });
 });
 
-test("an open entry is overdue once its date has passed, a done one never", () => {
-  expect(isOverdue(entry("2026-11-16"), "2026-11-17")).toBe(true);
-  expect(isOverdue(entry("2026-11-17"), "2026-11-17")).toBe(false);
-  expect(isOverdue(entry("2026-11-16", true), "2026-11-17")).toBe(false);
+const periods: Period[] = [
+  { id: 1, startTime: "07:30", endTime: "08:15" },
+  { id: 2, startTime: "08:20", endTime: "09:05" },
+];
+
+const at = (date: string, time: string) => ({ date, minutes: minutesOf(time) });
+
+describe("isOverdue", () => {
+  const today = "2026-11-17";
+
+  test("an open entry is overdue once its date has passed, a done one never", () => {
+    const now = at(today, "07:00");
+    expect(isOverdue(entry("2026-11-16"), now, periods)).toBe(true);
+    expect(isOverdue(entry("2026-11-17"), now, periods)).toBe(false);
+    expect(isOverdue(entry("2026-11-16", true), now, periods)).toBe(false);
+  });
+
+  test("homework due today in a lesson is overdue from the end of that period", () => {
+    const homework = { ...entry(today), periodId: 2 };
+    expect(isOverdue(homework, at(today, "08:20"), periods)).toBe(false);
+    expect(isOverdue(homework, at(today, "09:04"), periods)).toBe(false);
+    expect(isOverdue(homework, at(today, "09:05"), periods)).toBe(true);
+    expect(isOverdue({ ...homework, completed: true }, at(today, "12:00"), periods)).toBe(false);
+  });
+
+  test("other types and homework without a lesson stay open until the day is over", () => {
+    const now = at(today, "23:00");
+    expect(isOverdue({ ...entry(today, false, "exam"), periodId: 1 }, now, periods)).toBe(false);
+    expect(isOverdue(entry(today), now, periods)).toBe(false);
+    expect(isOverdue({ ...entry(today), periodId: 99 }, now, periods)).toBe(false);
+  });
+});
+
+test("an open entry of any type is due tomorrow on the next calendar day only", () => {
+  const today = "2026-11-30";
+  expect(isDueTomorrow(entry("2026-12-01", false, "exam"), today)).toBe(true);
+  expect(isDueTomorrow(entry("2026-12-01", true), today)).toBe(false);
+  expect(isDueTomorrow(entry("2026-11-30"), today)).toBe(false);
+  expect(isDueTomorrow(entry("2026-12-02"), today)).toBe(false);
 });
 
 test("completePastEvents matches migration 0005", () => {

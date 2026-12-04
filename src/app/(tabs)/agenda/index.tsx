@@ -11,7 +11,7 @@ import { Screen } from "@/components/screen";
 import { NONE } from "@/components/search-picker";
 import { type SelectOption, SelectRow } from "@/components/select-row";
 import { sortSubjectsByUse, useSubjectPicker } from "@/components/subject-picker";
-import { useEntries, useLessons, useSubjects, useTeachers } from "@/db/queries";
+import { useEntries, useLessons, usePeriods, useSubjects, useTeachers } from "@/db/queries";
 import type { Entry, EntryType } from "@/db/schema";
 import { useEntryPlacement } from "@/hooks/use-entry-placement";
 import { useInk } from "@/hooks/use-ink";
@@ -29,6 +29,7 @@ export default function AgendaScreen() {
   const subjects = useSubjects();
   const entries = useEntries();
   const lessons = useLessons();
+  const periods = usePeriods();
   const [typeFilter, setTypeFilter] = useState<EntryType | typeof ALL>(ALL);
   const [subjectFilter, setSubjectFilter] = useState(ALL_SUBJECTS);
   if (subjectFilter > 0 && !subjects.some((subject) => subject.id === subjectFilter)) {
@@ -167,7 +168,8 @@ export default function AgendaScreen() {
                   key={entry.id}
                   entry={entry}
                   subject={findById(subjects, entry.subjectId)}
-                  today={now.date}
+                  now={now}
+                  periods={periods}
                 />
               ))}
             </FieldGroup.Section>
