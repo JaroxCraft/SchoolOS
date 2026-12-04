@@ -42,7 +42,7 @@ The tag becomes the app version, so only plain `vX.Y.Z` tags give a valid releas
 
 JavaScript-only changes can ship as an OTA update (`.eas/workflows/update.yml`). Adding or upgrading a native module needs a new tag and build instead, since an update cannot change native code.
 
-## Tester pages
+## Landing page
 
 `landing/` is a separate [Astro](https://astro.build) project with the static pages at [schoolos.jarox.dev](https://schoolos.jarox.dev).
 
