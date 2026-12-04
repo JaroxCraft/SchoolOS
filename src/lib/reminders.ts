@@ -110,12 +110,22 @@ export function planReminders({
   return reminders.filter((reminder) => reminder.date > now);
 }
 
+// The data of a delivered reminder (see scheduleReminders)
+export type ReminderNotificationData = Record<string, unknown> | undefined;
+
 // A reminder in the notification center as the system reports it: the id it was scheduled with
-// and its data (see scheduleReminders), which may come from an older version of the app
+// and its data
 export type DeliveredReminder = {
   id: string;
-  data: Record<string, unknown> | undefined;
+  data: ReminderNotificationData;
 };
+
+// The entries a delivered reminder lists. Older versions of the app only stored `entryId`, set
+// when the reminder listed a single entry.
+export function reminderEntryIds(data: ReminderNotificationData): unknown[] {
+  if (Array.isArray(data?.entryIds)) return data.entryIds;
+  return data?.entryId != null ? [data.entryId] : [];
+}
 
 // The delivered reminders that tell nothing anymore: the school day they are about has passed,
 // every entry they list has been checked off or deleted since, or they are the summary of a day
@@ -131,9 +141,8 @@ export function staleReminders(
   return delivered
     .filter(({ id, data }) => {
       if (typeof data?.schoolDay === "string" && data.schoolDay < today) return true;
-      const entryIds = data?.entryIds;
-      const listed = Array.isArray(entryIds) && entryIds.length > 0;
-      if (listed && !entryIds.some((entryId) => open.has(entryId))) return true;
+      const entryIds = reminderEntryIds(data);
+      if (entryIds.length > 0 && !entryIds.some((entryId) => open.has(entryId))) return true;
       return id.startsWith(SUMMARY) && ids.has(SECOND + id.slice(SUMMARY.length));
     })
     .map(({ id }) => id);
