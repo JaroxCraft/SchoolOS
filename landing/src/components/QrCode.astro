@@ -1,0 +1,30 @@
+---
+import QRCode from "qrcode";
+
+interface Props {
+  url: string;
+  label: string;
+  caption: string;
+  class?: string;
+  style?: string;
+}
+
+const { url, label, caption, class: className, style } = Astro.props;
+
+const svg = await QRCode.toString(url, {
+  type: "svg",
+  margin: 0,
+  errorCorrectionLevel: "M",
+  color: { dark: "#0b0b0c", light: "#0000" },
+});
+---
+
+<figure class:list={["flex-col items-center gap-3", className]} style={style}>
+  <div
+    class="rounded-ui bg-white p-4 shadow-sm [&>svg]:block [&>svg]:size-36"
+    role="img"
+    aria-label={label}
+    set:html={svg}
+  />
+  <figcaption class="text-small text-muted">{caption}</figcaption>
+</figure>
