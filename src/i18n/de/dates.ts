@@ -19,6 +19,7 @@ export const dates = {
   // "Mon, 2 Nov"
   date: ({ weekday, day, month }: { weekday: string; day: number; month: string }) =>
     `${weekday}, ${day}. ${month}`,
+  dateRange: (start: string, end: string) => `${start} – ${end}`,
   // "07:25–08:15"
   timeRange: (start: string, end: string) => `${start}–${end}`,
   today: "heute",
