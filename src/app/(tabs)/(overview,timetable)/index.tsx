@@ -153,7 +153,8 @@ export default function OverviewScreen() {
               key={entry.id}
               entry={entry}
               subject={findById(subjects, entry.subjectId)}
-              today={now.date}
+              now={now}
+              periods={periods}
             />
           ))}
         </FieldGroup.Section>

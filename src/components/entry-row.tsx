@@ -3,16 +3,17 @@ import { ListItem, Text } from "@expo/ui";
 import { RowActions } from "@/components/row-actions";
 import type { RowComponent } from "@/components/rows";
 import { TaskCheckbox, toggleHaptic } from "@/components/task-checkbox";
-import type { Entry, Subject } from "@/db/schema";
+import type { Entry, Period, Subject } from "@/db/schema";
 import { checkOffEntry } from "@/hooks/use-entry-placement";
 import { type Ink, useInk } from "@/hooks/use-ink";
 import { t } from "@/i18n";
 import { deleteAction, editAction, entryDeletion } from "@/lib/confirm-delete";
 import { formatDate, relativeDay } from "@/lib/dates";
-import { isOverdue } from "@/lib/entry-status";
+import { isDueTomorrow, isOverdue } from "@/lib/entry-status";
 import { ENTRY_TYPE_INFO, NO_SUBJECT_LABEL } from "@/lib/entry-types";
 import { openEntry } from "@/lib/routes";
 import type { RowAction } from "@/lib/row-action";
+import type { Now } from "@/lib/schedule";
 import { NO_SUBJECT_COLOR } from "@/lib/subject-colors";
 import { SYSTEM_COLORS } from "@/lib/system-colors";
 import { typography } from "@/lib/typography";
@@ -20,16 +21,18 @@ import { typography } from "@/lib/typography";
 type EntryRowProps = {
   entry: Entry;
   subject: Subject | undefined;
-  today: string;
+  now: Now;
+  periods: Period[];
 };
 
-function entryItem({ entry, subject, today }: EntryRowProps, ink: Ink) {
-  const overdue = isOverdue(entry, today);
+function entryItem({ entry, subject, now, periods }: EntryRowProps, ink: Ink) {
+  const overdue = isOverdue(entry, now, periods);
+  const red = overdue || isDueTomorrow(entry, now.date);
   const details = t.entries.rowDetails({
     type: ENTRY_TYPE_INFO[entry.type].label,
     subject: subject?.name ?? NO_SUBJECT_LABEL,
     date: formatDate(entry.date),
-    relative: relativeDay(entry.date, today),
+    relative: relativeDay(entry.date, now.date),
   });
 
   return (
@@ -44,7 +47,11 @@ function entryItem({ entry, subject, today }: EntryRowProps, ink: Ink) {
         />
       }
       supportingText={
-        <Text {...typography("footnote", { color: overdue ? ink.danger : ink.secondary })}>
+        <Text
+          {...typography("footnote", {
+            color: red ? ink.danger : ink.secondary,
+            bold: overdue,
+          })}>
           {details}
         </Text>
       }>
