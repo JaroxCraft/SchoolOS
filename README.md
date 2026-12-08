@@ -1,4 +1,4 @@
-# SchoolOS
+# [SchoolOS](https://schoolos.jarox.dev)
 
 A school planner for iOS and Android that replaces the "Semesterheft": timetable, homework, exams and grades in one app.
 
