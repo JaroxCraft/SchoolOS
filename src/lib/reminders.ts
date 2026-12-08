@@ -13,6 +13,7 @@ import {
 } from "@/lib/dates";
 import { ENTRY_TYPE_INFO } from "@/lib/entry-types";
 import { findById } from "@/lib/find";
+import type { NotificationEvent } from "@/lib/notification-sounds";
 import { nextSchoolDay, schoolEnd } from "@/lib/schedule";
 import { joinDetails } from "@/lib/text";
 
@@ -25,6 +26,7 @@ const MAX_LINES_PER_NOTIFICATION = 4;
 
 export type Reminder = {
   id: string;
+  kind: NotificationEvent;
   date: Date;
   title: string;
   body: string;
@@ -92,12 +94,12 @@ export function planReminders({
       end !== null
         ? dateAt(day, end + AFTER_SCHOOL_MINUTES)
         : dateAt(day, minutesOf(settings.noLessonSummaryTime));
-    reminders.push({ id: `summary-${day}`, date: summaryDate, ...content });
+    reminders.push({ id: `summary-${day}`, kind: "summary", date: summaryDate, ...content });
 
     // Dropped when the summary comes later the same day
     const secondDate = dateAt(day, minutesOf(settings.secondReminderTime));
     if (secondDate > summaryDate) {
-      reminders.push({ id: `second-${day}`, date: secondDate, ...content });
+      reminders.push({ id: `second-${day}`, kind: "second", date: secondDate, ...content });
     }
   }
 
