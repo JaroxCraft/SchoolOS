@@ -30,18 +30,8 @@ export const entries = {
   newEntry: "Neuer Eintrag",
   add: "Eintrag hinzufügen",
   openEntries: "Offene Einträge",
-  // Row details: "Homework · Maths · Mon, 3 Nov, tomorrow"
-  rowDetails: ({
-    type,
-    subject,
-    date,
-    relative,
-  }: {
-    type: string;
-    subject: string;
-    date: string;
-    relative: string;
-  }) => `${type} · ${subject} · ${date}, ${relative}`,
+  // When an entry is due, next to its subject: "Mon, 3 Nov, tomorrow"
+  rowDue: ({ date, relative }: { date: string; relative: string }) => `${date}, ${relative}`,
   form: {
     type: "Typ",
     subject: "Fach",

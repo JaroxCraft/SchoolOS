@@ -1,7 +1,9 @@
-import { ListItem, Text } from "@expo/ui";
+import { ListItem, Row, Text } from "@expo/ui";
 
+import { EntryTypeIcon } from "@/components/entry-type-icon";
 import { RowActions } from "@/components/row-actions";
 import type { RowComponent } from "@/components/rows";
+import { SubjectDot } from "@/components/subject-dot";
 import { TaskCheckbox, toggleHaptic } from "@/components/task-checkbox";
 import type { Entry, Subject } from "@/db/schema";
 import { checkOffEntry } from "@/hooks/use-entry-placement";
@@ -10,7 +12,7 @@ import { t } from "@/i18n";
 import { deleteAction, editAction, entryDeletion } from "@/lib/confirm-delete";
 import { formatDate, relativeDay } from "@/lib/dates";
 import { isOverdue } from "@/lib/entry-status";
-import { ENTRY_TYPE_INFO, NO_SUBJECT_LABEL } from "@/lib/entry-types";
+import { NO_SUBJECT_LABEL } from "@/lib/entry-types";
 import { openEntry } from "@/lib/routes";
 import type { RowAction } from "@/lib/row-action";
 import { NO_SUBJECT_COLOR } from "@/lib/subject-colors";
@@ -25,9 +27,7 @@ type EntryRowProps = {
 
 function entryItem({ entry, subject, today }: EntryRowProps, ink: Ink) {
   const overdue = isOverdue(entry, today);
-  const details = t.entries.rowDetails({
-    type: ENTRY_TYPE_INFO[entry.type].label,
-    subject: subject?.name ?? NO_SUBJECT_LABEL,
+  const due = t.entries.rowDue({
     date: formatDate(entry.date),
     relative: relativeDay(entry.date, today),
   });
@@ -43,10 +43,17 @@ function entryItem({ entry, subject, today }: EntryRowProps, ink: Ink) {
           onValueChange={(completed) => checkOffEntry(entry, completed)}
         />
       }
+      trailing={<EntryTypeIcon type={entry.type} />}
       supportingText={
-        <Text {...typography("footnote", { color: overdue ? ink.danger : ink.secondary })}>
-          {details}
-        </Text>
+        <Row spacing={6} alignment="center">
+          <SubjectDot color={subject?.color ?? NO_SUBJECT_COLOR} />
+          <Text {...typography("footnote", { color: ink.label, bold: true })}>
+            {subject?.abbreviation ?? NO_SUBJECT_LABEL}
+          </Text>
+          <Text {...typography("footnote", { color: overdue ? ink.danger : ink.secondary })}>
+            {due}
+          </Text>
+        </Row>
       }>
       {entry.completed ? (
         <Text textStyle={{ color: ink.secondary }}>{entry.title}</Text>
