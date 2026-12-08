@@ -8,6 +8,7 @@ import {
   type ScrollViewInstance,
   Platform,
   StyleSheet,
+  Text,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -19,10 +20,11 @@ import { COLUMN_GAP, GUTTER_WIDTH, LessonTimeline } from "@/components/lesson-ti
 import { Screen } from "@/components/screen";
 import { SegmentedControl } from "@/components/segmented-control";
 import { WeekStrip } from "@/components/week-strip";
+import { colors, useNativeColorsRefresh } from "@/constants/colors";
 import { useLessons, usePeriods, useSubjects, useTeachers } from "@/db/queries";
 import { useNow } from "@/hooks/use-now";
 import { t } from "@/i18n";
-import type { IsoDate, Weekday } from "@/lib/dates";
+import { formatDate, type IsoDate, type Weekday } from "@/lib/dates";
 import { openScreen, SCHOOL_ROUTES } from "@/lib/routes";
 import { defaultDay, schoolWeek, shownWeekday, visiblePeriods } from "@/lib/schedule";
 
@@ -34,6 +36,7 @@ const WEEK_POINTS_PER_MINUTE = 1.1;
 type Mode = "day" | "week";
 
 export default function TimetableScreen() {
+  useNativeColorsRefresh();
   const { width } = useWindowDimensions();
   const periods = usePeriods();
   const subjects = useSubjects();
@@ -152,6 +155,11 @@ export default function TimetableScreen() {
               ]}
             />
           </Host>
+          <Text style={styles.date}>
+            {mode === "day"
+              ? formatDate(days[selected - 1].date)
+              : t.dates.dateRange(formatDate(days[0].date), formatDate(days[days.length - 1].date))}
+          </Text>
         </View>
         <View style={mode === "week" ? styles.week : styles.header}>
           <WeekStrip
@@ -223,6 +231,11 @@ const styles = StyleSheet.create({
   header: {
     paddingHorizontal: PADDING,
     gap: 12,
+  },
+  date: {
+    color: colors.secondaryLabel,
+    fontSize: 15,
+    fontWeight: "600",
   },
   week: {
     paddingLeft: PADDING / 2,
