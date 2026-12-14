@@ -3,7 +3,9 @@ import Button from "@/components/Button.astro";
 import Container from "@/components/Container.astro";
 import PageHead from "@/components/PageHead.astro";
 import PlatformIcon from "@/components/PlatformIcon.astro";
+import QrCode from "@/components/QrCode.astro";
 import Base from "@/layouts/Base.astro";
+import { INSTALL_URL } from "@/links";
 ---
 
 <Base
@@ -29,6 +31,14 @@ import Base from "@/layouts/Base.astro";
         Feedback geben
       </Button>
     </p>
+    <!-- Only where a phone is not in hand: wide screens with a precise pointer -->
+    <QrCode
+      url={INSTALL_URL}
+      label="QR-Code zur Installationsseite von SchoolOS"
+      caption="Mit dem Handy scannen"
+      class="rise mt-12 hidden md:pointer-fine:flex"
+      style="--i: 3"
+    />
   </PageHead>
 
   <Container as="section" class="pt-section text-center" aria-labelledby="data-title">
