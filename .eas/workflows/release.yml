@@ -1,11 +1,11 @@
 name: Release
 
-# Start a release by publishing a GitHub release with a new tag (v1.2.3) and the text for the
-# testers, without "Set as the latest release": publishing creates the tag, which runs this
-# workflow. It uploads the iOS build to App Store Connect (testflight-notes.yml then sets the text
-# as "What to Test"), and attaches the Android APK to the release as SchoolOS.apk. Only then the
-# release becomes the latest one, so schoolos.jarox.dev/apk (the SchoolOS.apk of the latest
-# release) keeps working during the build.
+# Merging the release pull request of Release Please (.github/workflows/release-please.yml)
+# creates a draft GitHub release with the changelog and its tag (v1.2.3), which runs this
+# workflow. It uploads the iOS build to App Store Connect (testflight-notes.yml then sets the
+# changelog as "What to Test"), and attaches the Android APK to the release as SchoolOS.apk. Only
+# then the release is published and becomes the latest one, so schoolos.jarox.dev/apk (the
+# SchoolOS.apk of the latest release) keeps working during the build.
 
 on:
   push:
@@ -18,17 +18,12 @@ jobs:
     env:
       TAG: ${{ github.ref_name }}
     steps:
+      - uses: eas/checkout
       - run: |
-          # With the token when there is one: unauthenticated calls share a small rate limit. A
-          # token GitHub rejects (expired, revoked) fails even on this public release, so then
-          # once more without it; a wrong token should only stop attaching the APK.
-          URL="https://api.github.com/repos/JaroxCraft/SchoolOS/releases/tags/$TAG"
-          RELEASE=""
-          [ -n "$GITHUB_RELEASE_TOKEN" ] && RELEASE=$(curl -fsSL -H "Authorization: Bearer $GITHUB_RELEASE_TOKEN" "$URL") || RELEASE=""
-          [ -z "$RELEASE" ] && RELEASE=$(curl -fsSL "$URL") || true
-          NOTES=$(printf '%s' "$RELEASE" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write((JSON.parse(s).body||"").trim()))') || NOTES=""
+          # Reading the draft release needs GITHUB_RELEASE_TOKEN (see publish_apk)
+          NOTES=$(node scripts/release-notes.mjs "$TAG") || NOTES=""
           if [ -z "$NOTES" ]; then
-            echo "No GitHub release with text for $TAG: publish the release on GitHub with the notes for the testers, which creates the tag."
+            echo "No GitHub release with text for $TAG: Release Please creates it when its release pull request is merged."
             exit 1
           fi
           printf '%s\n' "$NOTES"
@@ -90,7 +85,12 @@ jobs:
           json() { node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s);process.stdout.write(String($1))})"; }
           rename() { curl -fsSL -X PATCH -H "$AUTH" -H "Content-Type: application/json" -d "{\"name\":\"$2\"}" "$API/releases/assets/$1" > /dev/null; }
           remove() { curl -fsSL -X DELETE -H "$AUTH" "$API/releases/assets/$1"; }
-          RELEASE=$(curl -fsSL -H "$AUTH" "$API/releases/tags/$TAG")
+          # The release is still a draft, which GitHub only lists, not finds by its tag
+          RELEASE=$(curl -fsSL -H "$AUTH" "$API/releases?per_page=30" | json "JSON.stringify(j.find(r=>r.tag_name==='$TAG')||null)")
+          if [ "$RELEASE" = null ]; then
+            echo "No GitHub release for $TAG"
+            exit 1
+          fi
           RELEASE_ID=$(printf '%s' "$RELEASE" | json 'j.id')
           asset() { printf '%s' "$RELEASE" | json "(j.assets.find(a=>a.name==='$1')||{}).id||''"; }
 
@@ -119,13 +119,15 @@ jobs:
           if [ -n "$OLD" ] && ! remove "$OLD"; then
             echo "The previous APK is left as SchoolOS.old.apk"
           fi
-          # Only now /apk may point to this release, and only if no newer release is the latest
-          # (a rerun of an older tag, or two releases whose builds finish out of order)
+          # Only now the release is published and /apk may point to it, and only if no newer
+          # release is the latest (a rerun of an older tag, or two releases whose builds finish
+          # out of order)
           LATEST=$(curl -fsSL -H "$AUTH" "$API/releases/latest" | json 'j.tag_name') || LATEST=""
           NEWER=$(node -e 'const v=t=>t.replace(/^v/,"").split(".").map(Number);const [a,b]=[v(process.argv[1]),v(process.argv[2]||"v0.0.0")];const d=b[0]-a[0]||b[1]-a[1]||b[2]-a[2];process.stdout.write(d>0?"yes":"")' "$TAG" "$LATEST")
+          MAKE_LATEST=$([ -n "$NEWER" ] && echo false || echo true)
+          curl -fsSL -X PATCH -H "$AUTH" -H "Content-Type: application/json" -d "{\"draft\":false,\"make_latest\":\"$MAKE_LATEST\"}" "$API/releases/$RELEASE_ID" > /dev/null
           if [ -n "$NEWER" ]; then
-            echo "Attached SchoolOS.apk to $TAG; $LATEST stays the latest release"
-            exit 0
+            echo "Attached SchoolOS.apk to $TAG and published it; $LATEST stays the latest release"
+          else
+            echo "Attached SchoolOS.apk to $TAG, published it and made it the latest release"
           fi
-          curl -fsSL -X PATCH -H "$AUTH" -H "Content-Type: application/json" -d '{"make_latest":"true"}' "$API/releases/$RELEASE_ID" > /dev/null
-          echo "Attached SchoolOS.apk to $TAG and made it the latest release"

@@ -26,21 +26,22 @@ bun start
 | `bun run lint`        | Lint with ESLint and Prettier                          |
 | `bun run typecheck`   | Type-check with TypeScript                             |
 | `bun run format`      | Format all files with Prettier                         |
+| `bun run test`        | Run the tests with `bun test`                          |
 | `bun run db:generate` | Generate a migration after changing `src/db/schema.ts` |
 
 ## Releases
 
-A release starts on GitHub: draft a new release with a new tag of the form `vX.Y.Z` (e.g. `v1.3.0`), write what changed for the testers, untick "Set as the latest release", then publish it. Publishing creates the tag, which runs `.eas/workflows/release.yml`:
+Releases are made by [Release Please](https://github.com/googleapis/release-please) from the Conventional Commit titles of the merged pull requests (see [CONTRIBUTING.md](CONTRIBUTING.md)). Every push to `master` updates a release pull request with the next version (`feat` raises the minor, `fix` and `perf` the patch version, `!` the major) and its entries in [CHANGELOG.md](CHANGELOG.md), `package.json` and `app.json`. Merging it creates a draft GitHub release with the changelog and the tag `vX.Y.Z`, which runs `.eas/workflows/release.yml`:
 
-- it reads the text of the release and stops if there is none,
-- builds iOS and uploads it to App Store Connect; once Apple reports the upload as complete, `.eas/workflows/testflight-notes.yml` sets the text of the release as "What to Test" (adding the build to the external TestFlight group stays a step in App Store Connect),
-- builds the Android APK, attaches it to the release as `SchoolOS.apk` and only then makes the release the latest one (unless a newer release already is).
+- it reads the changelog of the release and stops if there is none,
+- builds iOS and uploads it to App Store Connect; once Apple reports the upload as complete, `.eas/workflows/testflight-notes.yml` sets the changelog as "What to Test" (as plain text, from `scripts/release-notes.mjs`; adding the build to the external TestFlight group stays a step in App Store Connect),
+- builds the Android APK, attaches it to the release as `SchoolOS.apk` and only then publishes the release and makes it the latest one (unless a newer release already is).
 
-`schoolos.jarox.dev/apk` downloads the `SchoolOS.apk` of the latest release, so it keeps the previous APK until the new one is attached, or for good if the Android build fails. A release published with "Set as the latest release" ticked has no APK until its build is done: `/apk` fails in the meantime.
+`schoolos.jarox.dev/apk` downloads the `SchoolOS.apk` of the latest release, so it keeps the previous APK until the new one is attached. If the Android build fails, the release stays a draft: rerun the job, or attach the APK and publish the release by hand.
 
-The tag becomes the app version, so only plain `vX.Y.Z` tags give a valid release; suffixes like `-beta` do not. Attaching the APK needs the Expo environment variable `GITHUB_RELEASE_TOKEN` (production, secret): a fine-grained GitHub token for this repository with "Contents: Read and write".
+The tag becomes the app version, so only plain `vX.Y.Z` tags give a valid release; suffixes like `-beta` do not. Reading the draft release and attaching the APK need the Expo environment variable `GITHUB_RELEASE_TOKEN` (production, secret): a fine-grained GitHub token for this repository with "Contents: Read and write".
 
-JavaScript-only changes can ship as an OTA update (`.eas/workflows/update.yml`). Adding or upgrading a native module needs a new tag and build instead, since an update cannot change native code.
+JavaScript-only changes can ship as an OTA update (`.eas/workflows/update.yml`). Adding or upgrading a native module needs a new release instead, since an update cannot change native code.
 
 ## Landing page
 

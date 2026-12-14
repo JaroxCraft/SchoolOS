@@ -1,0 +1,82 @@
+name: CI
+
+# Runs on every pull request. The release pull request is opened with the built-in token, which
+# starts no workflow, so release-please.yml dispatches this workflow on its branch instead.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # The squash commit takes the PR title, and Release Please turns it into the changelog and the
+  # TestFlight notes
+  pr-title:
+    name: pr-title
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TITLE: ${{ github.event.pull_request.title }}
+    steps:
+      - name: Check the title against Conventional Commits
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            TITLE=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$GITHUB_REF_NAME" --json title --jq '.[0].title')
+          fi
+          echo "Title: $TITLE"
+          PATTERN='^(feat|fix|perf|revert|docs|refactor|test|build|ci|chore|style)(\([a-z0-9-]+\))?!?: .+'
+          if ! printf '%s' "$TITLE" | grep -Eq "$PATTERN"; then
+            echo "::error::The title must follow Conventional Commits, e.g. \"feat(agenda): filter by subject\" (see CONTRIBUTING.md)"
+            exit 1
+          fi
+
+  app:
+    name: app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - name: Formatting
+        run: bun run format:check
+      - name: Lint
+        run: bun run lint
+      - name: Type check
+        run: bun run typecheck
+      - name: Tests
+        run: bun run test
+
+  landing:
+    name: landing
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: landing
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: landing/package.json
+      - run: bun install --frozen-lockfile
+      - name: Formatting
+        run: bunx prettier --check .
+      - name: Type check
+        run: bun run check
+      - name: Build
+        run: bun run build

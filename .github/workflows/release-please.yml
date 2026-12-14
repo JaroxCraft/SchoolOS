@@ -1,0 +1,39 @@
+name: Release Please
+
+# Keeps the release pull request up to date with every push to master. Merging it creates a draft
+# GitHub release with the changelog and its tag vX.Y.Z; the tag starts .eas/workflows/release.yml,
+# which publishes the release once the APK is attached.
+
+on:
+  push:
+    branches: [master]
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: googleapis/release-please-action@v5
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+      # A pull request from the built-in token starts no workflow, but a dispatch does: the
+      # required checks of the release pull request run on its branch
+      - name: Run CI on the release pull request
+        if: steps.release.outputs.pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
+        run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"

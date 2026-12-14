@@ -18,6 +18,8 @@ Expo ships breaking changes every SDK release. APIs you remember are likely rena
 
 Run lint and typecheck before declaring any task done.
 
+Commit messages and pull request titles are Conventional Commits; they become the changelog and the testers' TestFlight notes. Read `CONTRIBUTING.md` before committing or opening a pull request.
+
 ## Navigation & Routing
 
 - Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
