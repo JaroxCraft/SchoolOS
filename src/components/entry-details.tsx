@@ -12,7 +12,7 @@ import { t } from "@/i18n";
 import { confirmDelete, entryDeletion } from "@/lib/confirm-delete";
 import { formatDate, relativeDay } from "@/lib/dates";
 import { isOverdue } from "@/lib/entry-status";
-import { ENTRY_TYPE_INFO, NO_SUBJECT_LABEL } from "@/lib/entry-types";
+import { ENTRY_TYPE_INFO } from "@/lib/entry-types";
 import { findById } from "@/lib/find";
 import { periodLabel, periodNumber } from "@/lib/schedule";
 import { NO_SUBJECT_COLOR } from "@/lib/subject-colors";
@@ -40,9 +40,7 @@ export function EntryDetails({ entry, subjects, periods, onEdit }: EntryDetailsP
       <FieldGroup.Section>
         <Text {...typography("title2", { color: ink.label, bold: true })}>{entry.title}</Text>
         <DetailRow symbol={info.symbol}>{info.label}</DetailRow>
-        <DetailRow leading={<SubjectDot color={color} />}>
-          {subject?.name ?? NO_SUBJECT_LABEL}
-        </DetailRow>
+        {subject && <DetailRow leading={<SubjectDot color={color} />}>{subject.name}</DetailRow>}
       </FieldGroup.Section>
 
       <FieldGroup.Section title={t.entries.form.dueSection}>
