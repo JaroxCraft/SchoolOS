@@ -21,6 +21,10 @@ updates:
       - dependency-name: "react-native-*"
       - dependency-name: "@types/react"
       - dependency-name: "typescript"
+      # eslint-config-expo decides the ESLint major its plugins support (ESLint 10 breaks
+      # eslint-plugin-react)
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
     groups:
       app:
         dependency-type: production
@@ -33,6 +37,10 @@ updates:
       interval: weekly
     commit-message:
       prefix: chore(deps)
+    ignore:
+      # astro check supports TypeScript up to 6
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
     groups:
       landing:
         patterns: ["*"]
