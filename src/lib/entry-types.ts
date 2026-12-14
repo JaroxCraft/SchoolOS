@@ -39,3 +39,6 @@ export const ENTRY_TYPE_OPTIONS = ENTRY_TYPES.map((type) => ({
 }));
 
 export const NO_SUBJECT_LABEL = t.entries.noSubject;
+
+// Width of the column a list row's type icon sits in, in points/dp
+export const ENTRY_TYPE_ICON_WIDTH = 24;

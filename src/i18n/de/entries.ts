@@ -30,8 +30,6 @@ export const entries = {
   newEntry: "Neuer Eintrag",
   add: "Eintrag hinzufügen",
   openEntries: "Offene Einträge",
-  // When an entry is due, next to its subject: "Mon, 3 Nov, tomorrow"
-  rowDue: ({ date, relative }: { date: string; relative: string }) => `${date}, ${relative}`,
   form: {
     type: "Typ",
     subject: "Fach",

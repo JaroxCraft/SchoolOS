@@ -10,7 +10,8 @@ import { checkOffEntry } from "@/hooks/use-entry-placement";
 import { type Ink, useInk } from "@/hooks/use-ink";
 import { t } from "@/i18n";
 import { deleteAction, editAction, entryDeletion } from "@/lib/confirm-delete";
-import { formatDate, relativeDay } from "@/lib/dates";
+import { contrastRatio, MIN_TEXT_CONTRAST, textOn } from "@/lib/contrast";
+import { shortDueLabel } from "@/lib/dates";
 import { isOverdue } from "@/lib/entry-status";
 import { NO_SUBJECT_LABEL } from "@/lib/entry-types";
 import { openEntry } from "@/lib/routes";
@@ -25,12 +26,28 @@ type EntryRowProps = {
   today: string;
 };
 
+// The subject in its color; a color too close to the row's background (yellow on white) becomes
+// a small tag in that color with black or white text, so the subject stays readable. Every label
+// has the tag's padding, so abbreviations and dates line up whether or not they are tags
+function SubjectLabel({ color, ink, children }: { color: string; ink: Ink; children: string }) {
+  const readable = contrastRatio(color, ink.surface) >= MIN_TEXT_CONTRAST;
+  return (
+    <Text
+      numberOfLines={1}
+      style={{
+        paddingHorizontal: 4,
+        paddingVertical: 1,
+        ...(readable ? undefined : { backgroundColor: color, borderRadius: 4 }),
+      }}
+      {...typography("footnote", { color: readable ? color : textOn(color), bold: true })}>
+      {children}
+    </Text>
+  );
+}
+
 function entryItem({ entry, subject, today }: EntryRowProps, ink: Ink) {
   const overdue = isOverdue(entry, today);
-  const due = t.entries.rowDue({
-    date: formatDate(entry.date),
-    relative: relativeDay(entry.date, today),
-  });
+  const due = shortDueLabel(entry.date, today);
 
   return (
     <ListItem
@@ -39,27 +56,29 @@ function entryItem({ entry, subject, today }: EntryRowProps, ink: Ink) {
         <TaskCheckbox
           value={entry.completed}
           accessibilityLabel={entry.title}
-          color={subject?.color ?? NO_SUBJECT_COLOR}
+          // The subject's color is already the dot below the title; a checked circle stays neutral
+          color={ink.secondary}
           onValueChange={(completed) => checkOffEntry(entry, completed)}
         />
       }
       trailing={<EntryTypeIcon type={entry.type} />}
+      // The details stay on one line; long titles wrap to two lines at most
       supportingText={
         <Row spacing={6} alignment="center">
           <SubjectDot color={subject?.color ?? NO_SUBJECT_COLOR} />
-          <Text {...typography("footnote", { color: ink.label, bold: true })}>
+          <SubjectLabel color={subject?.color ?? NO_SUBJECT_COLOR} ink={ink}>
             {subject?.abbreviation ?? NO_SUBJECT_LABEL}
-          </Text>
-          <Text {...typography("footnote", { color: overdue ? ink.danger : ink.secondary })}>
+          </SubjectLabel>
+          <Text
+            numberOfLines={1}
+            {...typography("footnote", { color: overdue ? ink.danger : ink.secondary })}>
             {due}
           </Text>
         </Row>
       }>
-      {entry.completed ? (
-        <Text textStyle={{ color: ink.secondary }}>{entry.title}</Text>
-      ) : (
-        entry.title
-      )}
+      <Text numberOfLines={2} textStyle={entry.completed ? { color: ink.secondary } : undefined}>
+        {entry.title}
+      </Text>
     </ListItem>
   );
 }

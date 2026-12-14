@@ -64,6 +64,16 @@ export function relativeDay(value: IsoDate, from: IsoDate): string {
   return days > 0 ? t.dates.inDays(days) : t.dates.daysAgo(-days);
 }
 
+// A due date short enough for one line in a list: within a week the weekday with the relative
+// day ("Do, in 3 Tagen"), further away the date ("Mo, 4. Jan.")
+export function shortDueLabel(value: IsoDate, from: IsoDate): string {
+  if (Math.abs(daysBetween(from, value)) >= 7) return formatDate(value);
+  return t.dates.nearDay({
+    weekday: t.dates.weekdaysShort[parseISODate(value).getDay()],
+    relative: relativeDay(value, from),
+  });
+}
+
 // Minutes since midnight; all arithmetic on clock times goes through them
 export function minutesOf(time: ClockTime): number {
   const [hours, minutes] = time.split(":").map(Number);
