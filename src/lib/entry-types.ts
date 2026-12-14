@@ -20,7 +20,7 @@ const GRADABLE: Record<EntryType, boolean> = {
 
 const SYMBOLS: Record<EntryType, EntryTypeInfo["symbol"]> = {
   homework: { sf: "text.book.closed", md: "menu_book" },
-  exam: { sf: "pencil.and.list.clipboard", md: "quiz" },
+  exam: { sf: "list.clipboard", md: "quiz" },
   presentation: { sf: "display", md: "co_present" },
   submission: { sf: "tray.and.arrow.up", md: "upload_file" },
   other: { sf: "ellipsis.circle", md: "more_horiz" },
@@ -39,3 +39,6 @@ export const ENTRY_TYPE_OPTIONS = ENTRY_TYPES.map((type) => ({
 }));
 
 export const NO_SUBJECT_LABEL = t.entries.noSubject;
+
+// Width of the column a list row's type icon sits in, in points/dp
+export const ENTRY_TYPE_ICON_WIDTH = 24;

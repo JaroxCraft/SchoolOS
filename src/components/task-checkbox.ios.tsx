@@ -20,6 +20,8 @@ import { useInk } from "@/hooks/use-ink";
 import { t } from "@/i18n";
 import { SYSTEM_COLORS } from "@/lib/system-colors";
 
+const CHECKBOX_MIN_WIDTH = 34;
+
 export function toggleHaptic(_checked: boolean) {
   Haptics.selectionAsync();
 }
@@ -52,8 +54,9 @@ export function TaskCheckbox({
       onPress={toggle}
       modifiers={[
         buttonStyle("borderless"),
-        // The whole frame takes the tap, with the circle staying at the leading edge
-        frame({ minWidth: MIN_TAP_TARGET, minHeight: MIN_TAP_TARGET, alignment: "leading" }),
+        // The whole frame takes the tap, with the circle staying at the leading edge. It is
+        // narrower than tall so a list row's title stays close to the circle
+        frame({ minWidth: CHECKBOX_MIN_WIDTH, minHeight: MIN_TAP_TARGET, alignment: "leading" }),
         contentShape(shapes.rectangle()),
         accessibilityAddTraits(["isToggle"]),
         accessibilityValue(spokenValue),

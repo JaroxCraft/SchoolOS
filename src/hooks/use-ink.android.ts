@@ -10,5 +10,6 @@ export function useInk(): Ink {
     tertiary: colors.outline,
     danger: colors.error,
     accent: colors.primary,
+    surface: colors.surface,
   };
 }
