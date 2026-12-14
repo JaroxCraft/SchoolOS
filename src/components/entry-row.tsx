@@ -69,7 +69,7 @@ function entryRow(props: EntryRowProps, ink: Ink) {
     },
   };
   const remove = deleteAction(entryDeletion(entry));
-  const edit = editAction(() => openEntry({ id: entry.id }));
+  const edit = editAction(() => openEntry({ id: entry.id, edit: true }));
 
   return (
     <RowActions leading={[toggle]} trailing={[remove]} menu={[toggle, edit, remove]}>

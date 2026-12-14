@@ -102,3 +102,31 @@ export const DestructiveRow: RowComponent<ActionRowProps> = Object.assign(
   },
   { asListItem: destructiveItem }
 );
+
+function LeadingSymbol({ sf, md }: { sf: SFSymbol; md: AndroidSymbol }) {
+  const ink = useInk();
+  const name = useSymbol(sf, md);
+  if (!name) return null;
+
+  return <Icon name={name} size={Platform.OS === "ios" ? 17 : 22} color={ink.secondary} />;
+}
+
+type DetailRowProps = {
+  // A symbol in the secondary color before the value, or other leading content (`leading`)
+  symbol?: { sf: SFSymbol; md: AndroidSymbol };
+  leading?: ReactElement;
+  trailing?: ReactElement;
+  children: string;
+};
+
+// A read-only value in the details of something, e.g. the date of an entry: no tap, no chevron
+const detailItem = ({ symbol, leading, trailing, children }: DetailRowProps) => (
+  <ListItem leading={symbol ? <LeadingSymbol {...symbol} /> : leading} trailing={trailing}>
+    {children}
+  </ListItem>
+);
+
+export const DetailRow: RowComponent<DetailRowProps> = Object.assign(
+  (props: DetailRowProps) => detailItem(props),
+  { asListItem: detailItem }
+);

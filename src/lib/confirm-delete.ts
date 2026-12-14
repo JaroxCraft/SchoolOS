@@ -6,13 +6,14 @@ import { t } from "@/i18n";
 import { confirm } from "@/lib/confirm";
 import type { RowAction } from "@/lib/row-action";
 
-export function confirmDelete({ title, message, onDelete }: Deletion, allowLeave: () => void) {
+// Closes the screen once confirmed; `allowLeave` lifts its discard guard first, if it has one
+export function confirmDelete({ title, message, onDelete }: Deletion, allowLeave?: () => void) {
   confirm({
     title,
     message,
     confirmLabel: t.common.delete,
     onConfirm: async () => {
-      allowLeave();
+      allowLeave?.();
       router.back();
       await onDelete();
     },

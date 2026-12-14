@@ -36,17 +36,19 @@ export function showOverview() {
 
 export const NEW_ENTRY = { pathname: "/entry/[id]", params: { id: "new" } } as const;
 
-// Opens an entry, or a new one (optionally for a subject), as a sheet. Ignored while the last
-// zoomed entry still shrinks back into the "+": presenting then makes it jump (isSheetClosing).
-export function openEntry({ id, subjectId }: { id: number | "new"; subjectId?: number }) {
+// Opens an entry with its details, or right in its form (`edit`), or a new one (optionally for a
+// subject), as a sheet. Ignored while the last zoomed entry still shrinks back into the "+":
+// presenting then makes it jump (isSheetClosing).
+export function openEntry(
+  target: { id: number; edit?: boolean } | { id: "new"; subjectId?: number }
+) {
   if (isSheetClosing()) return;
-  openScreen({
-    pathname: "/entry/[id]",
-    params:
-      subjectId === undefined
-        ? { id: String(id) }
-        : { id: String(id), subjectId: String(subjectId) },
-  });
+  const params: { id: string; edit?: string; subjectId?: string } = { id: String(target.id) };
+  if ("edit" in target && target.edit) params.edit = "1";
+  if ("subjectId" in target && target.subjectId !== undefined) {
+    params.subjectId = String(target.subjectId);
+  }
+  openScreen({ pathname: "/entry/[id]", params });
 }
 
 export const subjectHref = (subjectId: number) =>
