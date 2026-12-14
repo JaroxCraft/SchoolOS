@@ -35,7 +35,7 @@ export async function sendTestReminder(reminder: ScheduledReminder | undefined) 
       title: reminder?.title ?? t.notifications.test.title,
       body: reminder?.body ?? t.notifications.test.body,
       sound: "default",
-      data: { entryId: null, ...reminder?.data },
+      data: reminder?.data,
     },
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,

@@ -41,9 +41,18 @@ type EntryFormProps = {
   subjects: Subject[];
   periods: Period[];
   lessons: Lesson[];
+  // Edited from its details (<EntryDetails>): × and ✓ return there instead of closing the sheet
+  returnTo?: () => void;
 };
 
-export function EntryForm({ entry, initialSubjectId, subjects, periods, lessons }: EntryFormProps) {
+export function EntryForm({
+  entry,
+  initialSubjectId,
+  subjects,
+  periods,
+  lessons,
+  returnTo,
+}: EntryFormProps) {
   const now = useNow();
 
   const derive = (state: FormState): FormState => {
@@ -102,7 +111,7 @@ export function EntryForm({ entry, initialSubjectId, subjects, periods, lessons 
     ["type", "title", "description", "subjectId", "date", "periodId", "completed", "topic"] as const
   ).some((field) => form[field] !== initialForm[field]);
   const canSave = dirty && form.title.trim().length > 0;
-  const { saving, saveAndClose, deleteAndClose } = useClosingForm(dirty);
+  const { saving, saveAndClose, deleteAndClose } = useClosingForm(dirty, returnTo);
 
   const dueOptions: SelectOption<DueChoice>[] = [
     {

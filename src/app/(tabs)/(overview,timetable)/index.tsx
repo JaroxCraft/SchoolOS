@@ -16,7 +16,7 @@ import { formatDate, relativeDay } from "@/lib/dates";
 import { findById } from "@/lib/find";
 import { lessonActions } from "@/lib/lesson-actions";
 import { openScreen, openSubject, SCHOOL_ROUTES } from "@/lib/routes";
-import { nextLessons, periodNumber, periodRange } from "@/lib/schedule";
+import { lessonCountdown, nextLessons, periodNumber, periodRange } from "@/lib/schedule";
 import { SETUP_STEP_ICONS } from "@/lib/setup";
 import { NO_SUBJECT_COLOR } from "@/lib/subject-colors";
 import { SYSTEM_COLORS } from "@/lib/system-colors";
@@ -126,14 +126,21 @@ export default function OverviewScreen() {
           {upcomingLessons.length === 0 && (
             <Text textStyle={{ color: ink.secondary }}>{t.overview.lessons.empty}</Text>
           )}
-          {upcomingLessons.map(({ lesson, period }) => {
+          {upcomingLessons.map((occurrence, index) => {
+            const { lesson, period } = occurrence;
             const subject = findById(subjects, lesson.subjectId);
             return (
               <RowActions key={lesson.id} menu={lessonActions(lesson.subjectId)}>
                 <NavigationRow
                   onPress={() => openSubject(lesson.subjectId)}
                   leading={<SubjectDot color={subject?.color ?? NO_SUBJECT_COLOR} />}
-                  supportingText={joinDetails(periodRange(period), lesson.room)}>
+                  supportingText={joinDetails(
+                    periodRange(period),
+                    lesson.room,
+                    index === 0
+                      ? t.overview.lessons.countdown(lessonCountdown(occurrence, now))
+                      : undefined
+                  )}>
                   {t.overview.lessons.row({
                     number: periodNumber(periods, period.id),
                     subject: subject?.name ?? "",

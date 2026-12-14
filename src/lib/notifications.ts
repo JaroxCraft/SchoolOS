@@ -3,8 +3,10 @@ import * as Notifications from "expo-notifications";
 import { AndroidImportance, IosAuthorizationStatus } from "expo-notifications";
 import { Linking, Platform } from "react-native";
 
+import type { Entry } from "@/db/schema";
 import { t } from "@/i18n";
-import type { Reminder } from "@/lib/reminders";
+import { today } from "@/lib/dates";
+import { type Reminder, staleReminders } from "@/lib/reminders";
 
 // Android 8+ shows notifications only in a channel; the user can turn it off on its own
 export const CHANNEL_ID = "reminders";
@@ -85,9 +87,14 @@ async function apply(reminders: Reminder[]) {
         title: reminder.title,
         body: reminder.body,
         sound: "default",
+        // `schoolDay` and `entryIds`: what it is about, read by a tap and by dismissStaleReminders.
         // `at`: the planned time, which the system does not report back the same way on iOS and
-        // Android; read by the development tools in the settings
-        data: { entryId: reminder.entryId, at: reminder.date.getTime() },
+        // Android; read by the development tools in the settings.
+        data: {
+          schoolDay: reminder.schoolDay,
+          entryIds: reminder.entryIds,
+          at: reminder.date.getTime(),
+        },
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
@@ -117,4 +124,20 @@ export function scheduleReminders(reminders: Reminder[]) {
       console.warn("Could not schedule reminders", error);
     }
   });
+}
+
+// Removes the delivered reminders that tell nothing anymore from the notification center (see
+// staleReminders). Runs only while the app is open; there is no background task.
+export async function dismissStaleReminders(entries: Entry[]) {
+  try {
+    const delivered = await Notifications.getPresentedNotificationsAsync();
+    const stale = staleReminders(
+      delivered.map(({ request }) => ({ id: request.identifier, data: request.content.data })),
+      entries,
+      today()
+    );
+    await Promise.all(stale.map((id) => Notifications.dismissNotificationAsync(id)));
+  } catch (error) {
+    console.warn("Could not dismiss reminders", error);
+  }
 }

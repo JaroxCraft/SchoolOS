@@ -22,6 +22,7 @@ export const dates = {
   // A day within a week: "Do, in 3 Tagen"
   nearDay: ({ weekday, relative }: { weekday: string; relative: string }) =>
     `${weekday}, ${relative}`,
+  dateRange: (start: string, end: string) => `${start} – ${end}`,
   // "07:25–08:15"
   timeRange: (start: string, end: string) => `${start}–${end}`,
   today: "heute",

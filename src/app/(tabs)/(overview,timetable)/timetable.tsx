@@ -8,6 +8,7 @@ import {
   type ScrollViewInstance,
   Platform,
   StyleSheet,
+  Text,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -19,12 +20,13 @@ import { COLUMN_GAP, GUTTER_WIDTH, LessonTimeline } from "@/components/lesson-ti
 import { Screen } from "@/components/screen";
 import { SegmentedControl } from "@/components/segmented-control";
 import { WeekStrip } from "@/components/week-strip";
+import { colors, useNativeColorsRefresh } from "@/constants/colors";
 import { useLessons, usePeriods, useSubjects, useTeachers } from "@/db/queries";
 import { useNow } from "@/hooks/use-now";
 import { t } from "@/i18n";
-import type { Weekday } from "@/lib/dates";
+import { formatDate, type IsoDate, type Weekday } from "@/lib/dates";
 import { openScreen, SCHOOL_ROUTES } from "@/lib/routes";
-import { schoolWeek, shownWeekday, visiblePeriods } from "@/lib/schedule";
+import { defaultDay, schoolWeek, shownWeekday, visiblePeriods } from "@/lib/schedule";
 
 const PADDING = 16;
 // A 50-minute lesson is 80 pt tall in the day view, 55 pt in the week view
@@ -34,6 +36,7 @@ const WEEK_POINTS_PER_MINUTE = 1.1;
 type Mode = "day" | "week";
 
 export default function TimetableScreen() {
+  useNativeColorsRefresh();
   const { width } = useWindowDimensions();
   const periods = usePeriods();
   const subjects = useSubjects();
@@ -47,16 +50,18 @@ export default function TimetableScreen() {
   const insets = useSafeAreaInsets();
   const [frameHeight, setFrameHeight] = useState(0);
 
-  const days = schoolWeek(now.date);
-
   const [mode, setMode] = useState<Mode>("day");
-  const todaySelection = shownWeekday(now.date);
-  const [selected, setSelected] = useState(todaySelection);
-  const [selectedOn, setSelectedOn] = useState(now.date);
-  if (selectedOn !== now.date) {
-    setSelectedOn(now.date);
-    setSelected(todaySelection);
+  // A day the user picked stays until the date changes; otherwise the timetable follows the clock
+  const [chosen, setChosen] = useState<IsoDate | null>(null);
+  const [chosenOn, setChosenOn] = useState(now.date);
+  if (chosenOn !== now.date) {
+    setChosenOn(now.date);
+    setChosen(null);
   }
+  const defaultDate = defaultDay(lessons, periods, now);
+  const shownDate = chosen ?? defaultDate;
+  const days = schoolWeek(shownDate);
+  const selected = shownWeekday(shownDate);
 
   const shown = visiblePeriods(lessons, periods);
   if (shown.length === 0) {
@@ -79,7 +84,7 @@ export default function TimetableScreen() {
     pager.current?.scrollTo({ x: (weekday - 1) * width, animated });
 
   const selectDay = (weekday: Weekday) => {
-    setSelected(weekday);
+    setChosen(days[weekday - 1].date);
     if (mode === "week") {
       setMode("day");
       return;
@@ -90,7 +95,7 @@ export default function TimetableScreen() {
   const selectPage = (page: number) => {
     const index = Math.min(Math.max(page, 0), days.length - 1);
     const weekday = days[index].weekday;
-    if (weekday !== selected) setSelected(weekday);
+    if (weekday !== selected) setChosen(days[index].date);
   };
 
   // When the finger lifts, the week row switches to the day the page will come to rest on, so the
@@ -150,6 +155,11 @@ export default function TimetableScreen() {
               ]}
             />
           </Host>
+          <Text style={styles.date}>
+            {mode === "day"
+              ? formatDate(days[selected - 1].date)
+              : t.dates.dateRange(formatDate(days[0].date), formatDate(days[days.length - 1].date))}
+          </Text>
         </View>
         <View style={mode === "week" ? styles.week : styles.header}>
           <WeekStrip
@@ -164,7 +174,7 @@ export default function TimetableScreen() {
 
         {mode === "day" ? (
           <ScrollView
-            key={now.date}
+            key={`${now.date}:${defaultDate}`}
             ref={pager}
             horizontal
             pagingEnabled
@@ -221,6 +231,11 @@ const styles = StyleSheet.create({
   header: {
     paddingHorizontal: PADDING,
     gap: 12,
+  },
+  date: {
+    color: colors.secondaryLabel,
+    fontSize: 15,
+    fontWeight: "600",
   },
   week: {
     paddingLeft: PADDING / 2,

@@ -23,12 +23,18 @@ export const AFTER_SCHOOL_MINUTES = 30;
 // The rest is counted as "and 2 more"
 const MAX_LINES_PER_NOTIFICATION = 4;
 
+// Reminder ids, followed by the day they are sent
+const SUMMARY = "summary-";
+const SECOND = "second-";
+
 export type Reminder = {
   id: string;
   date: Date;
   title: string;
   body: string;
-  entryId: number | null;
+  // The school day it is about and every entry it lists
+  schoolDay: IsoDate;
+  entryIds: number[];
 };
 
 export type ReminderData = {
@@ -83,8 +89,8 @@ export function planReminders({
       body: joinLines(
         due.map((entry) => entryLine(entry, findById(subjects, entry.subjectId), schoolDay))
       ),
-      // A tap opens the entry if there is only one, else the Agenda
-      entryId: due.length === 1 ? due[0].id : null,
+      schoolDay,
+      entryIds: due.map((entry) => entry.id),
     };
 
     const end = schoolEnd(isoWeekday(day), lessons, periods);
@@ -92,14 +98,52 @@ export function planReminders({
       end !== null
         ? dateAt(day, end + AFTER_SCHOOL_MINUTES)
         : dateAt(day, minutesOf(settings.noLessonSummaryTime));
-    reminders.push({ id: `summary-${day}`, date: summaryDate, ...content });
+    reminders.push({ id: SUMMARY + day, date: summaryDate, ...content });
 
     // Dropped when the summary comes later the same day
     const secondDate = dateAt(day, minutesOf(settings.secondReminderTime));
     if (secondDate > summaryDate) {
-      reminders.push({ id: `second-${day}`, date: secondDate, ...content });
+      reminders.push({ id: SECOND + day, date: secondDate, ...content });
     }
   }
 
   return reminders.filter((reminder) => reminder.date > now);
+}
+
+// The data of a delivered reminder (see scheduleReminders)
+export type ReminderNotificationData = Record<string, unknown> | undefined;
+
+// A reminder in the notification center as the system reports it: the id it was scheduled with
+// and its data
+export type DeliveredReminder = {
+  id: string;
+  data: ReminderNotificationData;
+};
+
+// The entries a delivered reminder lists. Older versions of the app only stored `entryId`, set
+// when the reminder listed a single entry.
+export function reminderEntryIds(data: ReminderNotificationData): unknown[] {
+  if (Array.isArray(data?.entryIds)) return data.entryIds;
+  return data?.entryId != null ? [data.entryId] : [];
+}
+
+// The delivered reminders that tell nothing anymore: the school day they are about has passed,
+// every entry they list has been checked off or deleted since, or they are the summary of a day
+// whose second reminder has arrived. One with only some entries done stays, as its text cannot
+// be changed.
+export function staleReminders(
+  delivered: DeliveredReminder[],
+  entries: Entry[],
+  today: IsoDate
+): string[] {
+  const open = new Set<unknown>(entries.filter((entry) => !entry.completed).map(({ id }) => id));
+  const ids = new Set(delivered.map(({ id }) => id));
+  return delivered
+    .filter(({ id, data }) => {
+      if (typeof data?.schoolDay === "string" && data.schoolDay < today) return true;
+      const entryIds = reminderEntryIds(data);
+      if (entryIds.length > 0 && !entryIds.some((entryId) => open.has(entryId))) return true;
+      return id.startsWith(SUMMARY) && ids.has(SECOND + id.slice(SUMMARY.length));
+    })
+    .map(({ id }) => id);
 }

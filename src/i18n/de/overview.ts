@@ -31,6 +31,20 @@ export const overview = {
     empty: "Keine Lektionen im Stundenplan",
     // "3. Maths": period number and subject
     row: ({ number, subject }: { number: number; subject: string }) => `${number}. ${subject}`,
+    // Appended to the first lesson's details: "in 12 Min.", "in 15 Std. 5 Min.", "in 2 T. 15 Std.",
+    // or "noch 23 Min." while it is in progress. Zero parts are left out.
+    countdown: ({ kind, minutes }: { kind: "startsIn" | "endsIn"; minutes: number }) => {
+      const days = Math.floor(minutes / (24 * 60));
+      const hours = Math.floor(minutes / 60) % 24;
+      const parts =
+        days > 0
+          ? [`${days} T.`, hours > 0 && `${hours} Std.`]
+          : [
+              hours > 0 && `${hours} Std.`,
+              (hours === 0 || minutes % 60 > 0) && `${minutes % 60} Min.`,
+            ];
+      return `${kind === "startsIn" ? "in" : "noch"} ${parts.filter(Boolean).join(" ")}`;
+    },
   },
   // Nothing open
   allDone: "Alles erledigt",

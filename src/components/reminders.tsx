@@ -16,8 +16,9 @@ import {
   useSubjects,
 } from "@/db/queries";
 import { useNow } from "@/hooks/use-now";
-import { scheduleReminders } from "@/lib/notifications";
-import { planReminders } from "@/lib/reminders";
+import { useOnAppActive } from "@/hooks/use-on-app-active";
+import { dismissStaleReminders, scheduleReminders } from "@/lib/notifications";
+import { planReminders, reminderEntryIds } from "@/lib/reminders";
 import { openEntry } from "@/lib/routes";
 
 function openReminder(
@@ -26,7 +27,9 @@ function openReminder(
 ) {
   Notifications.clearLastNotificationResponse();
   if (response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
-  const entryId = response.notification.request.content.data?.entryId;
+  // One entry opens it, several the agenda
+  const entryIds = reminderEntryIds(response.notification.request.content.data);
+  const entryId = entryIds.length === 1 ? entryIds[0] : undefined;
   if (typeof entryId !== "number") {
     // With a sheet open (the settings, an entry), router.navigate would push the tabs once more,
     // presented as a sheet of their own on top. Instead the root stack goes back to the tabs
@@ -46,6 +49,9 @@ function openReminder(
   if (entry && !entry.completed) openEntry({ id: entryId });
 }
 
+// Reminders can arrive while the app is in the background, so they are checked again on return
+const dismissStale = () => dismissStaleReminders(getEntries());
+
 export function Reminders() {
   const entries = useEntries();
   const lessons = useLessons();
@@ -59,6 +65,12 @@ export function Reminders() {
       planReminders({ entries, lessons, periods, subjects, settings, now: new Date() })
     );
   }, [entries, lessons, periods, subjects, settings, date]);
+
+  // At the start, when the entries change and when a new day begins
+  useEffect(() => {
+    dismissStaleReminders(entries);
+  }, [entries, date]);
+  useOnAppActive(dismissStale);
 
   const navigation = useNavigationContainerRef();
   useEffect(() => {

@@ -5,7 +5,9 @@ import { describe, expect, test } from "bun:test";
 import type { Lesson, Period } from "@/db/schema";
 import { minutesOf, type Weekday } from "@/lib/dates";
 import {
+  defaultDay,
   lessonBlocks,
+  lessonCountdown,
   lessonState,
   nextLessons,
   nextSchoolDay,
@@ -130,6 +132,26 @@ describe("school days", () => {
   });
 });
 
+describe("default day", () => {
+  test("today until the last lesson ends, then the next school day", () => {
+    expect(defaultDay(lessons, periods, at(MONDAY, "10:59"))).toBe(MONDAY);
+    expect(defaultDay(lessons, periods, at(MONDAY, "11:00"))).toBe(TUESDAY);
+    expect(defaultDay(lessons, periods, at(TUESDAY, "09:05"))).toBe(THURSDAY);
+  });
+
+  test("after the last school day of the week it is the first one of the next", () => {
+    expect(defaultDay(lessons, periods, at(THURSDAY, "20:00"))).toBe("2026-11-23");
+    const withFriday = [...lessons, lesson(5, 11, GERMAN, "B2")];
+    expect(defaultDay(withFriday, periods, at("2026-11-20", "18:00"))).toBe("2026-11-23");
+  });
+
+  test("a day without lessons stays today, and so does an empty timetable", () => {
+    expect(defaultDay(lessons, periods, at("2026-11-18", "20:00"))).toBe("2026-11-18");
+    expect(defaultDay(lessons, periods, at("2026-11-21", "20:00"))).toBe("2026-11-21");
+    expect(defaultDay([], periods, at(MONDAY, "20:00"))).toBe(MONDAY);
+  });
+});
+
 test("an empty timetable has no lessons, blocks or school days", () => {
   const now = at(MONDAY, "07:00");
   expect(nextLessons([], periods, now)).toEqual([]);
@@ -155,4 +177,46 @@ test("periods are numbered from 1 in the order of the grid", () => {
 test("the timetable shows only the periods from the first to the last one with a lesson", () => {
   const middle = [lesson(1, 12, MATH, null), lesson(3, 13, GERMAN, null)];
   expect(visiblePeriods(middle, periods).map((period) => period.id)).toEqual([12, 13]);
+});
+
+describe("lessonCountdown", () => {
+  const at = (date: string, periodId: number) => ({
+    date,
+    lesson: lesson(1, periodId, MATH, null),
+    period: periods.find((period) => period.id === periodId)!,
+  });
+  const now = (date: string, time: string) => ({ date, minutes: minutesOf(time) });
+
+  test("counts minutes until the start on the same day", () => {
+    expect(lessonCountdown(at(MONDAY, 12), now(MONDAY, "08:08"))).toEqual({
+      kind: "startsIn",
+      minutes: 12,
+    });
+    expect(lessonCountdown(at(MONDAY, 12), now(MONDAY, "08:19"))).toEqual({
+      kind: "startsIn",
+      minutes: 1,
+    });
+  });
+
+  test("counts until the end from the start minute on", () => {
+    expect(lessonCountdown(at(MONDAY, 12), now(MONDAY, "08:20"))).toEqual({
+      kind: "endsIn",
+      minutes: 45,
+    });
+    expect(lessonCountdown(at(MONDAY, 12), now(MONDAY, "09:04"))).toEqual({
+      kind: "endsIn",
+      minutes: 1,
+    });
+  });
+
+  test("counts across days and the weekend", () => {
+    expect(lessonCountdown(at(TUESDAY, 11), now(MONDAY, "16:00"))).toEqual({
+      kind: "startsIn",
+      minutes: 15 * 60 + 30,
+    });
+    expect(lessonCountdown(at("2026-11-23", 11), now("2026-11-20", "15:00"))).toEqual({
+      kind: "startsIn",
+      minutes: 2 * 24 * 60 + 16 * 60 + 30,
+    });
+  });
 });

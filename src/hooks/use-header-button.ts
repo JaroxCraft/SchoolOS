@@ -22,6 +22,7 @@ const BUTTONS = {
   save: { label: t.common.save, done: true, iconOnIOS: true, sf: "checkmark", md: "check" },
   next: { label: t.common.next, sf: "arrow.right", md: "arrow_forward" },
   finish: { label: t.common.finish, done: true, sf: "checkmark", md: "check" },
+  edit: { label: t.common.edit, sf: "pencil", md: "edit" },
 } satisfies Record<string, HeaderButton>;
 
 // Props for a button in the navigation bar: text or icon on iOS, an icon on Android. Spread them
@@ -44,6 +45,8 @@ function useHeaderButton({
 }
 
 export const useSaveButton = () => useHeaderButton(BUTTONS.save);
+
+export const useEditButton = () => useHeaderButton(BUTTONS.edit);
 
 export const useStepButton = (step: "next" | "finish") => useHeaderButton(BUTTONS[step]);
 
