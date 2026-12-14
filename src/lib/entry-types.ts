@@ -20,7 +20,7 @@ const GRADABLE: Record<EntryType, boolean> = {
 
 const SYMBOLS: Record<EntryType, EntryTypeInfo["symbol"]> = {
   homework: { sf: "text.book.closed", md: "menu_book" },
-  exam: { sf: "pencil.and.list.clipboard", md: "quiz" },
+  exam: { sf: "list.clipboard", md: "quiz" },
   presentation: { sf: "display", md: "co_present" },
   submission: { sf: "tray.and.arrow.up", md: "upload_file" },
   other: { sf: "ellipsis.circle", md: "more_horiz" },

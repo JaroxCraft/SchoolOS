@@ -1,8 +1,7 @@
 import type { HexColor } from "@/lib/system-colors";
 
-// Contrast a colored text needs against its background to stay readable (WCAG for bold and
-// non-text elements)
-export const MIN_TEXT_CONTRAST = 3;
+// WCAG AA minimum contrast ratio for small text, even when bold.
+export const MIN_TEXT_CONTRAST = 4.5;
 
 // Relative luminance (sRGB, 0 black to 1 white); an alpha part ("#RRGGBBAA") is ignored
 export function luminance(hex: HexColor): number {

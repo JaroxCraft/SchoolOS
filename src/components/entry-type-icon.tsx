@@ -6,6 +6,10 @@ import { useSymbol } from "@/hooks/use-symbol";
 import { ENTRY_TYPE_ICON_WIDTH, ENTRY_TYPE_INFO } from "@/lib/entry-types";
 
 export function EntryTypeIcon({ type }: { type: EntryType }) {
+  return <EntryTypeSymbol key={type} type={type} />;
+}
+
+function EntryTypeSymbol({ type }: { type: EntryType }) {
   const ink = useInk();
   const { label, symbol } = ENTRY_TYPE_INFO[type];
   const name = useSymbol(symbol.sf, symbol.md);
