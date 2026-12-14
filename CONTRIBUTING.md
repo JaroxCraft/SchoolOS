@@ -43,9 +43,12 @@ changelog; they deploy on their own.
 Merging the release pull request of Release Please releases the app; see
 [Releases in the README](README.md#releases). Version numbers are never changed by hand.
 
-Release Please opens its pull request with the built-in token, which starts no workflow, so
-`.github/workflows/release-please.yml` starts CI on its branch itself. Keep **Allow GitHub Actions
-to create and approve pull requests** enabled under Settings → Actions → General.
+Release Please opens its pull request with the built-in token, which starts no workflow, so its
+required checks are missing until you start them: when you want to release, run CI by hand on its
+branch (Actions → CI → Run workflow, branch `release-please--branches--master--components--schoolos`,
+or `gh workflow run ci.yml --ref release-please--branches--master--components--schoolos`), then
+merge it once the checks pass. Keep **Allow GitHub Actions to create and approve pull requests**
+enabled under Settings → Actions → General.
 
 ## Dependencies
 

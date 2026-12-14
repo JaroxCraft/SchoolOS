@@ -1,7 +1,7 @@
 name: CI
 
 # Runs on every pull request. The release pull request is opened with the built-in token, which
-# starts no workflow, so release-please.yml dispatches this workflow on its branch instead.
+# starts no workflow: run this workflow by hand on its branch before merging it (CONTRIBUTING.md).
 
 on:
   pull_request:
