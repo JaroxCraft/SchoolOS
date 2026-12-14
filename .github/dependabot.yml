@@ -1,0 +1,48 @@
+# Weekly dependency updates. Commit prefixes follow Conventional Commits for Release Please:
+# chore(deps) for tooling, CI and the landing page (no release), fix(deps) for what ships in the
+# app (patch release). The Expo SDK decides the versions of Expo and React Native packages, so
+# they are updated with `bunx expo install --fix` or an SDK upgrade, not here.
+version: 2
+updates:
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: fix(deps)
+      prefix-development: chore(deps)
+    ignore:
+      - dependency-name: "expo"
+      - dependency-name: "expo-*"
+      - dependency-name: "@expo/*"
+      - dependency-name: "eslint-config-expo"
+      - dependency-name: "react"
+      - dependency-name: "react-native"
+      - dependency-name: "react-native-*"
+      - dependency-name: "@types/react"
+      - dependency-name: "typescript"
+    groups:
+      app:
+        dependency-type: production
+      tooling:
+        dependency-type: development
+
+  - package-ecosystem: bun
+    directory: /landing
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      landing:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      actions:
+        patterns: ["*"]

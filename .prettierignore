@@ -8,3 +8,5 @@ design/icon/export/
 .agents/
 .taste-skill/
 landing/
+CHANGELOG.md
+.release-please-manifest.json

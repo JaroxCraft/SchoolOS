@@ -1,10 +1,11 @@
 name: TestFlight notes
 
-# Sets "What to Test" of a build that release.yml uploaded to App Store Connect: the text of the
-# GitHub release of its version (1.2.3 → release v1.2.3). On the free Expo plan the `testflight`
-# job only takes a build that is already in App Store Connect (asc_build_id), not an Expo build,
-# so this runs once Apple reports the upload as complete. Needs the App Store Connect connection in
-# the Expo project settings. If it fails, the build is in TestFlight anyway, just without the text.
+# Sets "What to Test" of a build that release.yml uploaded to App Store Connect: the changelog in
+# the GitHub release of its version (1.2.3 → release v1.2.3), as plain text from
+# scripts/release-notes.mjs. On the free Expo plan the `testflight` job only takes a build that is
+# already in App Store Connect (asc_build_id), not an Expo build, so this runs once Apple reports
+# the upload as complete. Needs the App Store Connect connection in the Expo project settings. If
+# it fails, the build is in TestFlight anyway, just without the text.
 
 on:
   app_store_connect:
@@ -20,19 +21,15 @@ jobs:
       TAG: v${{ app_store_connect.build_upload.cf_bundle_short_version_string }}
       ASC_BUILD_ID: ${{ app_store_connect.build_upload.build.id || '' }}
     steps:
+      - uses: eas/checkout
       - id: read
         run: |
           if [ -z "$ASC_BUILD_ID" ]; then
             echo "App Store Connect build ID is missing: set \"What to Test\" in App Store Connect by hand."
             exit 1
           fi
-          # The same request as in release.yml: with the token when there is one, and once more
-          # without it if GitHub rejects the token
-          URL="https://api.github.com/repos/JaroxCraft/SchoolOS/releases/tags/$TAG"
-          RELEASE=""
-          [ -n "$GITHUB_RELEASE_TOKEN" ] && RELEASE=$(curl -fsSL -H "Authorization: Bearer $GITHUB_RELEASE_TOKEN" "$URL") || RELEASE=""
-          [ -z "$RELEASE" ] && RELEASE=$(curl -fsSL "$URL") || true
-          NOTES=$(printf '%s' "$RELEASE" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write((JSON.parse(s).body||"").trim()))') || NOTES=""
+          # The release may still be a draft here; reading it needs GITHUB_RELEASE_TOKEN
+          NOTES=$(node scripts/release-notes.mjs "$TAG") || NOTES=""
           if [ -z "$NOTES" ]; then
             echo "No GitHub release with text for $TAG: set \"What to Test\" in App Store Connect by hand."
             exit 1
