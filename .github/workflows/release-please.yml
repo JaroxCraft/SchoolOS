@@ -30,10 +30,15 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
       # A pull request from the built-in token starts no workflow, but a dispatch does: the
-      # required checks of the release pull request run on its branch
+      # required checks of the release pull request run on its branch. Only when Release Please
+      # created or changed it; an unchanged one keeps its checks. The step's env is evaluated
+      # even when it is skipped, so the JSON is parsed in the shell, not with fromJSON.
       - name: Run CI on the release pull request
-        if: steps.release.outputs.pr
+        if: steps.release.outputs.prs_created == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          BRANCH: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
-        run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
+          PRS: ${{ steps.release.outputs.prs }}
+        run: |
+          for BRANCH in $(printf '%s' "$PRS" | jq -r '.[].headBranchName'); do
+            gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
+          done
