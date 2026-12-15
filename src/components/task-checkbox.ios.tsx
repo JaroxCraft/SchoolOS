@@ -35,6 +35,7 @@ export function TaskCheckbox({
   label,
   accessibilityLabel,
   color = SYSTEM_COLORS.blue,
+  ringColor,
 }: TaskCheckboxProps) {
   const ink = useInk();
   const spokenLabel = accessibilityLabel ?? label;
@@ -66,7 +67,7 @@ export function TaskCheckbox({
         <Image
           systemName={value ? "largecircle.fill.circle" : "circle"}
           size={22}
-          color={value ? color : ink.secondary}
+          color={value ? color : (ringColor ?? ink.secondary)}
           // The circle fills with the system's symbol replace effect, scaling down and back up,
           // in the time of a small state change; the system tones it down with Reduce Motion
           modifiers={[

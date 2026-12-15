@@ -8,6 +8,8 @@ export type TaskCheckboxProps = {
   label?: string;
   accessibilityLabel?: string;
   color?: string;
+  // TEMPORARY (row variants): the open circle in this color instead of gray, iOS only
+  ringColor?: string;
 };
 
 export function toggleHaptic(checked: boolean) {

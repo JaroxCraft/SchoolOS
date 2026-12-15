@@ -1,4 +1,4 @@
-import { ListItem, Row, Text } from "@expo/ui";
+import { Icon, ListItem, Row, Text } from "@expo/ui";
 
 import { EntryTypeIcon } from "@/components/entry-type-icon";
 import { RowActions } from "@/components/row-actions";
@@ -8,6 +8,7 @@ import { TaskCheckbox, toggleHaptic } from "@/components/task-checkbox";
 import type { Entry, Period, Subject } from "@/db/schema";
 import { checkOffEntry } from "@/hooks/use-entry-placement";
 import { type Ink, useInk } from "@/hooks/use-ink";
+import { useSymbol } from "@/hooks/use-symbol";
 import { t } from "@/i18n";
 import { deleteAction, editAction, entryDeletion } from "@/lib/confirm-delete";
 import { contrastRatio, MIN_TEXT_CONTRAST, textOn } from "@/lib/contrast";
@@ -21,11 +22,18 @@ import { NO_SUBJECT_COLOR } from "@/lib/subject-colors";
 import { SYSTEM_COLORS } from "@/lib/system-colors";
 import { typography } from "@/lib/typography";
 
+// TEMPORARY: the looks for overdue entries and those due tomorrow that the comparison screen
+// (settings/row-variants) shows side by side; one stays, the others and the prop go
+export const DUE_STYLES = ["symbol", "ring", "pill", "outline", "tag"] as const;
+export type DueStyle = (typeof DUE_STYLES)[number];
+type DueState = "overdue" | "tomorrow" | undefined;
+
 type EntryRowProps = {
   entry: Entry;
   subject: Subject | undefined;
   now: Now;
   periods: Period[];
+  dueStyle?: DueStyle;
 };
 
 // The subject in its color; a color too close to the row's background (yellow on white) becomes
@@ -47,9 +55,118 @@ function SubjectLabel({ color, ink, children }: { color: string; ink: Ink; child
   );
 }
 
-function entryItem({ entry, subject, now, periods }: EntryRowProps, ink: Ink) {
-  const overdue = isOverdue(entry, now, periods);
-  const red = overdue || isDueTomorrow(entry, now.date);
+function OverdueSymbol({ ink }: { ink: Ink }) {
+  const name = useSymbol("exclamationmark.circle.fill", "error");
+  return name ? <Icon name={name} size={13} color={ink.danger} /> : null;
+}
+
+const TAG_PADDING = { paddingHorizontal: 5, paddingVertical: 1 };
+
+// The date below the title, marked by the chosen look when the entry is overdue or due tomorrow
+function DueLabel({
+  state,
+  style,
+  ink,
+  children,
+}: {
+  state: DueState;
+  style: DueStyle;
+  ink: Ink;
+  children: string;
+}) {
+  const plain = (
+    <Text numberOfLines={1} {...typography("footnote", { color: ink.secondary })}>
+      {children}
+    </Text>
+  );
+  if (!state || style === "pill") return plain;
+
+  const tomorrowBold = (
+    <Text numberOfLines={1} {...typography("footnote", { color: ink.label, bold: true })}>
+      {children}
+    </Text>
+  );
+  const tomorrowOutlined = (
+    <Text
+      numberOfLines={1}
+      style={{ ...TAG_PADDING, borderWidth: 1, borderColor: ink.secondary, borderRadius: 5 }}
+      {...typography("footnote", { color: ink.label, bold: true })}>
+      {children}
+    </Text>
+  );
+
+  switch (style) {
+    case "symbol":
+      return state === "overdue" ? (
+        <Row spacing={4} alignment="center">
+          <OverdueSymbol ink={ink} />
+          <Text numberOfLines={1} {...typography("footnote", { color: ink.danger, bold: true })}>
+            {t.entries.dueState.overdueWithDate(children)}
+          </Text>
+        </Row>
+      ) : (
+        tomorrowBold
+      );
+    case "ring":
+      return state === "overdue" ? (
+        <Text numberOfLines={1} {...typography("footnote", { color: ink.danger, bold: true })}>
+          {children}
+        </Text>
+      ) : (
+        tomorrowBold
+      );
+    case "outline":
+      return state === "overdue" ? (
+        <Text
+          numberOfLines={1}
+          style={{ ...TAG_PADDING, borderWidth: 1, borderColor: ink.danger, borderRadius: 5 }}
+          {...typography("footnote", { color: ink.danger, bold: true })}>
+          {children}
+        </Text>
+      ) : (
+        tomorrowOutlined
+      );
+    case "tag":
+      return state === "overdue" ? (
+        <Text
+          numberOfLines={1}
+          style={{ ...TAG_PADDING, backgroundColor: ink.danger, borderRadius: 5 }}
+          {...typography("footnote", { color: "#FFFFFF", bold: true })}>
+          {t.entries.dueState.overdueWithDate(children)}
+        </Text>
+      ) : (
+        tomorrowOutlined
+      );
+  }
+}
+
+// Variant "pill": the state as a capsule in front of the type icon
+function DuePill({ state, ink }: { state: DueState; ink: Ink }) {
+  if (!state) return null;
+  const overdue = state === "overdue";
+  return (
+    <Text
+      numberOfLines={1}
+      style={{
+        paddingHorizontal: 8,
+        paddingVertical: 2,
+        borderRadius: 10,
+        ...(overdue
+          ? { backgroundColor: ink.danger }
+          : { borderWidth: 1, borderColor: ink.secondary }),
+      }}
+      {...typography("footnote", { color: overdue ? "#FFFFFF" : ink.label, bold: true })}>
+      {overdue ? t.entries.dueState.overdue : t.entries.dueState.tomorrow}
+    </Text>
+  );
+}
+
+function entryItem({ entry, subject, now, periods, dueStyle = "symbol" }: EntryRowProps, ink: Ink) {
+  const state: DueState = isOverdue(entry, now, periods)
+    ? "overdue"
+    : isDueTomorrow(entry, now.date)
+      ? "tomorrow"
+      : undefined;
   const due = shortDueLabel(entry.date, now.date);
 
   return (
@@ -61,10 +178,20 @@ function entryItem({ entry, subject, now, periods }: EntryRowProps, ink: Ink) {
           accessibilityLabel={entry.title}
           // The subject's color is already the dot below the title; a checked circle stays neutral
           color={ink.secondary}
+          ringColor={dueStyle === "ring" && state === "overdue" ? ink.danger : undefined}
           onValueChange={(completed) => checkOffEntry(entry, completed)}
         />
       }
-      trailing={<EntryTypeIcon type={entry.type} />}
+      trailing={
+        dueStyle === "pill" && state ? (
+          <Row spacing={8} alignment="center">
+            <DuePill state={state} ink={ink} />
+            <EntryTypeIcon type={entry.type} />
+          </Row>
+        ) : (
+          <EntryTypeIcon type={entry.type} />
+        )
+      }
       // The details stay on one line; long titles wrap to two lines at most
       supportingText={
         <Row spacing={6} alignment="center">
@@ -72,11 +199,9 @@ function entryItem({ entry, subject, now, periods }: EntryRowProps, ink: Ink) {
           <SubjectLabel color={subject?.color ?? NO_SUBJECT_COLOR} ink={ink}>
             {subject?.abbreviation ?? NO_SUBJECT_LABEL}
           </SubjectLabel>
-          <Text
-            numberOfLines={1}
-            {...typography("footnote", { color: red ? ink.danger : ink.secondary, bold: overdue })}>
+          <DueLabel state={state} style={dueStyle} ink={ink}>
             {due}
-          </Text>
+          </DueLabel>
         </Row>
       }>
       <Text numberOfLines={2} textStyle={entry.completed ? { color: ink.secondary } : undefined}>

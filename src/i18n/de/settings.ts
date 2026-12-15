@@ -25,6 +25,26 @@ export const settings = {
   info: {
     title: "Info",
   },
+  // TEMPORARY: compares the looks of overdue entries and those due tomorrow
+  rowVariants: {
+    title: "Test: Zeilen-Varianten",
+    entry: "Varianten für überfällig und morgen",
+    styles: {
+      symbol: "A · Symbol und «Überfällig», morgen fett",
+      ring: "B · Roter Kreis, morgen fett",
+      pill: "C · Kapsel rechts",
+      outline: "D · Umrandetes Datum",
+      tag: "E · Rot gefülltes Datum, morgen umrandet",
+    },
+    samples: {
+      overdue: "Unité 5 lernen",
+      tomorrow: "Vokabeln Unit 3",
+      later: "Konsum-Plakat",
+      yellow: "Binomische Formeln",
+    },
+    footer:
+      "Vorübergehend, zum Vergleichen. Je Variante: überfällig (rotes Fach), morgen, später, morgen mit gelbem Fach. Der rote Kreis (B) gibt es nur auf iOS.",
+  },
   // Only shown in development builds
   developer: {
     title: "Entwicklung: Erinnerungen",
