@@ -5,17 +5,18 @@ import { RowActions } from "@/components/row-actions";
 import type { RowComponent } from "@/components/rows";
 import { SubjectDot } from "@/components/subject-dot";
 import { TaskCheckbox, toggleHaptic } from "@/components/task-checkbox";
-import type { Entry, Subject } from "@/db/schema";
+import type { Entry, Period, Subject } from "@/db/schema";
 import { checkOffEntry } from "@/hooks/use-entry-placement";
 import { type Ink, useInk } from "@/hooks/use-ink";
 import { t } from "@/i18n";
 import { deleteAction, editAction, entryDeletion } from "@/lib/confirm-delete";
 import { contrastRatio, MIN_TEXT_CONTRAST, textOn } from "@/lib/contrast";
 import { shortDueLabel } from "@/lib/dates";
-import { isOverdue } from "@/lib/entry-status";
+import { isDueSoon, isOverdue } from "@/lib/entry-status";
 import { NO_SUBJECT_LABEL } from "@/lib/entry-types";
 import { openEntry } from "@/lib/routes";
 import type { RowAction } from "@/lib/row-action";
+import type { Now } from "@/lib/schedule";
 import { NO_SUBJECT_COLOR } from "@/lib/subject-colors";
 import { SYSTEM_COLORS } from "@/lib/system-colors";
 import { typography } from "@/lib/typography";
@@ -23,7 +24,8 @@ import { typography } from "@/lib/typography";
 type EntryRowProps = {
   entry: Entry;
   subject: Subject | undefined;
-  today: string;
+  now: Now;
+  periods: Period[];
 };
 
 // The subject in its color; a color too close to the row's background (yellow on white) becomes
@@ -45,9 +47,18 @@ function SubjectLabel({ color, ink, children }: { color: string; ink: Ink; child
   );
 }
 
-function entryItem({ entry, subject, today }: EntryRowProps, ink: Ink) {
-  const overdue = isOverdue(entry, today);
-  const due = shortDueLabel(entry.date, today);
+// Overdue: the date in red, with the circle in red. Due soon (today or tomorrow, not yet
+// overdue): the date in bold in the text color; red stays for overdue, and a subject's color may
+// be red as well
+function dueTextColor(overdue: boolean, soon: boolean, ink: Ink) {
+  if (overdue) return ink.danger;
+  return soon ? ink.label : ink.secondary;
+}
+
+function entryItem({ entry, subject, now, periods }: EntryRowProps, ink: Ink) {
+  const overdue = isOverdue(entry, now, periods);
+  const soon = isDueSoon(entry, now, periods);
+  const due = shortDueLabel(entry.date, now.date);
 
   return (
     <ListItem
@@ -58,6 +69,7 @@ function entryItem({ entry, subject, today }: EntryRowProps, ink: Ink) {
           accessibilityLabel={entry.title}
           // The subject's color is already the dot below the title; a checked circle stays neutral
           color={ink.secondary}
+          ringColor={overdue ? ink.danger : undefined}
           onValueChange={(completed) => checkOffEntry(entry, completed)}
         />
       }
@@ -71,7 +83,10 @@ function entryItem({ entry, subject, today }: EntryRowProps, ink: Ink) {
           </SubjectLabel>
           <Text
             numberOfLines={1}
-            {...typography("footnote", { color: overdue ? ink.danger : ink.secondary })}>
+            {...typography("footnote", {
+              color: dueTextColor(overdue, soon, ink),
+              bold: overdue || soon,
+            })}>
             {due}
           </Text>
         </Row>

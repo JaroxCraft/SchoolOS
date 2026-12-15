@@ -1,4 +1,6 @@
-import type { Entry, EntryType } from "@/db/schema";
+import type { Entry, EntryType, Period } from "@/db/schema";
+import { addDays, minutesOf } from "@/lib/dates";
+import type { Now } from "@/lib/schedule";
 
 export type EntryLists = {
   open: Entry[];
@@ -19,8 +21,20 @@ export function placeEntries(
   return { open, done: done.reverse() };
 }
 
-export function isOverdue(entry: Entry, today: string): boolean {
-  return !entry.completed && entry.date < today;
+export function isOverdue(entry: Entry, now: Now, periods: Period[]): boolean {
+  if (entry.completed) return false;
+  if (entry.date < now.date) return true;
+  if (entry.date !== now.date) return false;
+  // Due in a lesson today: overdue once that period has ended, whatever the type
+  const period = periods.find(({ id }) => id === entry.periodId);
+  return period !== undefined && now.minutes >= minutesOf(period.endTime);
+}
+
+// Open and due today or tomorrow, from the day before until it is overdue (the end of its lesson
+// today, or the end of today without one)
+export function isDueSoon(entry: Entry, now: Now, periods: Period[]): boolean {
+  if (entry.completed || isOverdue(entry, now, periods)) return false;
+  return entry.date === now.date || entry.date === addDays(now.date, 1);
 }
 
 const EVENT_TYPES_BEFORE_CHECK_OFF: readonly EntryType[] = ["exam", "presentation", "other"];
