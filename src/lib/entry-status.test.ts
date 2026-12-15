@@ -65,17 +65,20 @@ describe("isOverdue", () => {
     expect(isOverdue(entry("2026-11-16", true), now, periods)).toBe(false);
   });
 
-  test("homework due today in a lesson is overdue from the end of that period", () => {
+  test("an entry of any type due today in a lesson is overdue from the end of that period", () => {
     const homework = { ...entry(today), periodId: 2 };
     expect(isOverdue(homework, at(today, "08:20"), periods)).toBe(false);
     expect(isOverdue(homework, at(today, "09:04"), periods)).toBe(false);
     expect(isOverdue(homework, at(today, "09:05"), periods)).toBe(true);
     expect(isOverdue({ ...homework, completed: true }, at(today, "12:00"), periods)).toBe(false);
+    const exam = { ...entry(today, false, "exam"), periodId: 2 };
+    expect(isOverdue(exam, at(today, "09:04"), periods)).toBe(false);
+    expect(isOverdue(exam, at(today, "09:05"), periods)).toBe(true);
   });
 
-  test("other types and homework without a lesson stay open until the day is over", () => {
+  test("an entry without a lesson today stays open until the day is over", () => {
     const now = at(today, "23:00");
-    expect(isOverdue({ ...entry(today, false, "exam"), periodId: 1 }, now, periods)).toBe(false);
+    expect(isOverdue(entry(today, false, "exam"), now, periods)).toBe(false);
     expect(isOverdue(entry(today), now, periods)).toBe(false);
     expect(isOverdue({ ...entry(today), periodId: 99 }, now, periods)).toBe(false);
   });

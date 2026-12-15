@@ -24,7 +24,8 @@ export function placeEntries(
 export function isOverdue(entry: Entry, now: Now, periods: Period[]): boolean {
   if (entry.completed) return false;
   if (entry.date < now.date) return true;
-  if (entry.date !== now.date || entry.type !== "homework") return false;
+  if (entry.date !== now.date) return false;
+  // Due in a lesson today: overdue once that period has ended, whatever the type
   const period = periods.find(({ id }) => id === entry.periodId);
   return period !== undefined && now.minutes >= minutesOf(period.endTime);
 }
