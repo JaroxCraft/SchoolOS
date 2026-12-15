@@ -1,6 +1,7 @@
 import { Icon, ListItem, Row, Text } from "@expo/ui";
 
 import { EntryTypeIcon } from "@/components/entry-type-icon";
+import { CAPSULE_PADDING, OUTLINE_PADDING, OutlinedText } from "@/components/outlined-text";
 import { RowActions } from "@/components/row-actions";
 import type { RowComponent } from "@/components/rows";
 import { SubjectDot } from "@/components/subject-dot";
@@ -12,7 +13,7 @@ import { useSymbol } from "@/hooks/use-symbol";
 import { t } from "@/i18n";
 import { deleteAction, editAction, entryDeletion } from "@/lib/confirm-delete";
 import { contrastRatio, MIN_TEXT_CONTRAST, textOn } from "@/lib/contrast";
-import { shortDueLabel } from "@/lib/dates";
+import { relativeDay, shortDueLabel } from "@/lib/dates";
 import { isDueTomorrow, isOverdue } from "@/lib/entry-status";
 import { NO_SUBJECT_LABEL } from "@/lib/entry-types";
 import { openEntry } from "@/lib/routes";
@@ -60,18 +61,20 @@ function OverdueSymbol({ ink }: { ink: Ink }) {
   return name ? <Icon name={name} size={13} color={ink.danger} /> : null;
 }
 
-const TAG_PADDING = { paddingHorizontal: 5, paddingVertical: 1 };
-
-// The date below the title, marked by the chosen look when the entry is overdue or due tomorrow
+// The date below the title, marked by the chosen look when the entry is overdue or due tomorrow.
+// Where "Überfällig" is written out, only the relative day follows it ("vor 2 Tagen"), so the
+// line still fits next to the subject
 function DueLabel({
   state,
   style,
   ink,
+  relative,
   children,
 }: {
   state: DueState;
   style: DueStyle;
   ink: Ink;
+  relative: string;
   children: string;
 }) {
   const plain = (
@@ -87,12 +90,12 @@ function DueLabel({
     </Text>
   );
   const tomorrowOutlined = (
-    <Text
-      numberOfLines={1}
-      style={{ ...TAG_PADDING, borderWidth: 1, borderColor: ink.secondary, borderRadius: 5 }}
-      {...typography("footnote", { color: ink.label, bold: true })}>
+    <OutlinedText
+      color={ink.secondary}
+      fill={ink.surface}
+      type={typography("footnote", { color: ink.label, bold: true })}>
       {children}
-    </Text>
+    </OutlinedText>
   );
 
   switch (style) {
@@ -101,7 +104,7 @@ function DueLabel({
         <Row spacing={4} alignment="center">
           <OverdueSymbol ink={ink} />
           <Text numberOfLines={1} {...typography("footnote", { color: ink.danger, bold: true })}>
-            {t.entries.dueState.overdueWithDate(children)}
+            {t.entries.dueState.overdueWithDate(relative)}
           </Text>
         </Row>
       ) : (
@@ -117,12 +120,12 @@ function DueLabel({
       );
     case "outline":
       return state === "overdue" ? (
-        <Text
-          numberOfLines={1}
-          style={{ ...TAG_PADDING, borderWidth: 1, borderColor: ink.danger, borderRadius: 5 }}
-          {...typography("footnote", { color: ink.danger, bold: true })}>
+        <OutlinedText
+          color={ink.danger}
+          fill={ink.surface}
+          type={typography("footnote", { color: ink.danger, bold: true })}>
           {children}
-        </Text>
+        </OutlinedText>
       ) : (
         tomorrowOutlined
       );
@@ -130,9 +133,9 @@ function DueLabel({
       return state === "overdue" ? (
         <Text
           numberOfLines={1}
-          style={{ ...TAG_PADDING, backgroundColor: ink.danger, borderRadius: 5 }}
+          style={{ ...OUTLINE_PADDING, backgroundColor: ink.danger, borderRadius: 5 }}
           {...typography("footnote", { color: "#FFFFFF", bold: true })}>
-          {t.entries.dueState.overdueWithDate(children)}
+          {t.entries.dueState.overdueWithDate(relative)}
         </Text>
       ) : (
         tomorrowOutlined
@@ -143,20 +146,23 @@ function DueLabel({
 // Variant "pill": the state as a capsule in front of the type icon
 function DuePill({ state, ink }: { state: DueState; ink: Ink }) {
   if (!state) return null;
-  const overdue = state === "overdue";
+  if (state === "tomorrow") {
+    return (
+      <OutlinedText
+        capsule
+        color={ink.secondary}
+        fill={ink.surface}
+        type={typography("footnote", { color: ink.label, bold: true })}>
+        {t.entries.dueState.tomorrow}
+      </OutlinedText>
+    );
+  }
   return (
     <Text
       numberOfLines={1}
-      style={{
-        paddingHorizontal: 8,
-        paddingVertical: 2,
-        borderRadius: 10,
-        ...(overdue
-          ? { backgroundColor: ink.danger }
-          : { borderWidth: 1, borderColor: ink.secondary }),
-      }}
-      {...typography("footnote", { color: overdue ? "#FFFFFF" : ink.label, bold: true })}>
-      {overdue ? t.entries.dueState.overdue : t.entries.dueState.tomorrow}
+      style={{ ...CAPSULE_PADDING, borderRadius: 10, backgroundColor: ink.danger }}
+      {...typography("footnote", { color: "#FFFFFF", bold: true })}>
+      {t.entries.dueState.overdue}
     </Text>
   );
 }
@@ -168,6 +174,7 @@ function entryItem({ entry, subject, now, periods, dueStyle = "symbol" }: EntryR
       ? "tomorrow"
       : undefined;
   const due = shortDueLabel(entry.date, now.date);
+  const relative = relativeDay(entry.date, now.date);
 
   return (
     <ListItem
@@ -199,7 +206,7 @@ function entryItem({ entry, subject, now, periods, dueStyle = "symbol" }: EntryR
           <SubjectLabel color={subject?.color ?? NO_SUBJECT_COLOR} ink={ink}>
             {subject?.abbreviation ?? NO_SUBJECT_LABEL}
           </SubjectLabel>
-          <DueLabel state={state} style={dueStyle} ink={ink}>
+          <DueLabel state={state} style={dueStyle} ink={ink} relative={relative}>
             {due}
           </DueLabel>
         </Row>
