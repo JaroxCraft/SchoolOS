@@ -1,4 +1,5 @@
 import { Checkbox } from "@expo/ui";
+import { Checkbox as ComposeCheckbox } from "@expo/ui/jetpack-compose";
 import { semantics } from "@expo/ui/jetpack-compose/modifiers";
 import * as Haptics from "expo-haptics";
 
@@ -8,7 +9,7 @@ export type TaskCheckboxProps = {
   label?: string;
   accessibilityLabel?: string;
   color?: string;
-  // TEMPORARY (row variants): the open circle in this color instead of gray, iOS only
+  // The empty circle (iOS) or box (Android) in this color instead of gray, e.g. red when overdue
   ringColor?: string;
 };
 
@@ -23,21 +24,23 @@ export function TaskCheckbox({
   onValueChange,
   label,
   accessibilityLabel,
+  ringColor,
 }: TaskCheckboxProps) {
   const toggle = (checked: boolean) => {
     toggleHaptic(checked);
     onValueChange(checked);
   };
 
+  if (label) return <Checkbox value={value} onValueChange={toggle} label={label} />;
+
+  // Without a label the universal Checkbox is Compose's, which takes the colors directly
   return (
-    <Checkbox
+    <ComposeCheckbox
       value={value}
-      onValueChange={toggle}
-      label={label}
+      onCheckedChange={toggle}
+      colors={ringColor ? { uncheckedColor: ringColor } : undefined}
       modifiers={
-        !label && accessibilityLabel
-          ? [semantics({ contentDescription: accessibilityLabel })]
-          : undefined
+        accessibilityLabel ? [semantics({ contentDescription: accessibilityLabel })] : undefined
       }
     />
   );

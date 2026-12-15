@@ -143,16 +143,6 @@ export default function SettingsScreen() {
           </NavigationRow>
         </FieldGroup.Section>
 
-        {/* TEMPORARY: comparison of the looks for overdue entries and those due tomorrow */}
-        <FieldGroup.Section>
-          <NavigationRow
-            icon={{ sf: "paintbrush", md: "palette", color: SYSTEM_COLORS.orange }}
-            onPress={() => openScreen("/settings/row-variants")}
-            supportingText={texts.rowVariants.entry}>
-            {texts.rowVariants.title}
-          </NavigationRow>
-        </FieldGroup.Section>
-
         {__DEV__ && (
           <FieldGroup.Section title={texts.developer.title}>
             {reminders.scheduled.length === 0 && (

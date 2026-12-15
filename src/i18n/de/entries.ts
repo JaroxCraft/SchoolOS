@@ -24,12 +24,6 @@ export const entries = {
     title: (title: string) => `«${title}» löschen?`,
     message: "Der Eintrag wird gelöscht.",
   },
-  // Marks below an entry's title: "Überfällig · Mo, vor 2 Tagen"
-  dueState: {
-    overdue: "Überfällig",
-    tomorrow: "Morgen",
-    overdueWithDate: (date: string) => `Überfällig · ${date}`,
-  },
   // Done state of an entry: section titles, swipe action, checkbox
   open: "Offen",
   done: "Erledigt",
