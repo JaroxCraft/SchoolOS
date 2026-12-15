@@ -30,8 +30,11 @@ export function isOverdue(entry: Entry, now: Now, periods: Period[]): boolean {
   return period !== undefined && now.minutes >= minutesOf(period.endTime);
 }
 
-export function isDueTomorrow(entry: Entry, today: string): boolean {
-  return !entry.completed && entry.date === addDays(today, 1);
+// Open and due today or tomorrow, from the day before until it is overdue (the end of its lesson
+// today, or the end of today without one)
+export function isDueSoon(entry: Entry, now: Now, periods: Period[]): boolean {
+  if (entry.completed || isOverdue(entry, now, periods)) return false;
+  return entry.date === now.date || entry.date === addDays(now.date, 1);
 }
 
 const EVENT_TYPES_BEFORE_CHECK_OFF: readonly EntryType[] = ["exam", "presentation", "other"];

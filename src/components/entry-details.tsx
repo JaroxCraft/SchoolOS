@@ -11,7 +11,7 @@ import { useNow } from "@/hooks/use-now";
 import { t } from "@/i18n";
 import { confirmDelete, entryDeletion } from "@/lib/confirm-delete";
 import { formatDate, relativeDay } from "@/lib/dates";
-import { isDueTomorrow, isOverdue } from "@/lib/entry-status";
+import { isDueSoon, isOverdue } from "@/lib/entry-status";
 import { ENTRY_TYPE_INFO } from "@/lib/entry-types";
 import { findById } from "@/lib/find";
 import { periodLabel, periodNumber } from "@/lib/schedule";
@@ -31,7 +31,7 @@ export function EntryDetails({ entry, subjects, periods, onEdit }: EntryDetailsP
   const ink = useInk();
   const now = useNow();
   const overdue = isOverdue(entry, now, periods);
-  const tomorrow = isDueTomorrow(entry, now.date);
+  const soon = isDueSoon(entry, now, periods);
   const info = ENTRY_TYPE_INFO[entry.type];
   const subject = findById(subjects, entry.subjectId);
   const period = findById(periods, entry.periodId);
@@ -49,11 +49,11 @@ export function EntryDetails({ entry, subjects, periods, onEdit }: EntryDetailsP
         <DetailRow
           symbol={{ sf: "calendar", md: "calendar_today" }}
           trailing={
-            // Like in the lists: overdue in red, due tomorrow in bold in the text color
+            // Like in the lists: overdue in red, due soon in bold in the text color
             <Text
               textStyle={{
-                color: overdue ? ink.danger : tomorrow ? ink.label : ink.secondary,
-                fontWeight: overdue || tomorrow ? "700" : undefined,
+                color: overdue ? ink.danger : soon ? ink.label : ink.secondary,
+                fontWeight: overdue || soon ? "700" : undefined,
               }}>
               {relativeDay(entry.date, now.date)}
             </Text>

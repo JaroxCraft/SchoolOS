@@ -12,7 +12,7 @@ import { t } from "@/i18n";
 import { deleteAction, editAction, entryDeletion } from "@/lib/confirm-delete";
 import { contrastRatio, MIN_TEXT_CONTRAST, textOn } from "@/lib/contrast";
 import { shortDueLabel } from "@/lib/dates";
-import { isDueTomorrow, isOverdue } from "@/lib/entry-status";
+import { isDueSoon, isOverdue } from "@/lib/entry-status";
 import { NO_SUBJECT_LABEL } from "@/lib/entry-types";
 import { openEntry } from "@/lib/routes";
 import type { RowAction } from "@/lib/row-action";
@@ -47,16 +47,17 @@ function SubjectLabel({ color, ink, children }: { color: string; ink: Ink; child
   );
 }
 
-// Overdue: the date in red, with the circle in red. Due tomorrow: the date in bold in the text
-// color; red stays for overdue, and a subject's color may be red as well
-function dueTextColor(overdue: boolean, tomorrow: boolean, ink: Ink) {
+// Overdue: the date in red, with the circle in red. Due soon (today or tomorrow, not yet
+// overdue): the date in bold in the text color; red stays for overdue, and a subject's color may
+// be red as well
+function dueTextColor(overdue: boolean, soon: boolean, ink: Ink) {
   if (overdue) return ink.danger;
-  return tomorrow ? ink.label : ink.secondary;
+  return soon ? ink.label : ink.secondary;
 }
 
 function entryItem({ entry, subject, now, periods }: EntryRowProps, ink: Ink) {
   const overdue = isOverdue(entry, now, periods);
-  const tomorrow = isDueTomorrow(entry, now.date);
+  const soon = isDueSoon(entry, now, periods);
   const due = shortDueLabel(entry.date, now.date);
 
   return (
@@ -83,8 +84,8 @@ function entryItem({ entry, subject, now, periods }: EntryRowProps, ink: Ink) {
           <Text
             numberOfLines={1}
             {...typography("footnote", {
-              color: dueTextColor(overdue, tomorrow, ink),
-              bold: overdue || tomorrow,
+              color: dueTextColor(overdue, soon, ink),
+              bold: overdue || soon,
             })}>
             {due}
           </Text>

@@ -7,7 +7,7 @@ import { describe, expect, test } from "bun:test";
 
 import { ENTRY_TYPES, type Entry, type EntryType, type Period } from "@/db/schema";
 import { minutesOf } from "@/lib/dates";
-import { completePastEvents, isDueTomorrow, isOverdue, placeEntries } from "@/lib/entry-status";
+import { completePastEvents, isDueSoon, isOverdue, placeEntries } from "@/lib/entry-status";
 
 let nextId = 1;
 function entry(date: string, completed = false, type: EntryType = "homework"): Entry {
@@ -84,12 +84,19 @@ describe("isOverdue", () => {
   });
 });
 
-test("an open entry of any type is due tomorrow on the next calendar day only", () => {
+test("an open entry is due soon from the day before until it is overdue", () => {
   const today = "2026-11-30";
-  expect(isDueTomorrow(entry("2026-12-01", false, "exam"), today)).toBe(true);
-  expect(isDueTomorrow(entry("2026-12-01", true), today)).toBe(false);
-  expect(isDueTomorrow(entry("2026-11-30"), today)).toBe(false);
-  expect(isDueTomorrow(entry("2026-12-02"), today)).toBe(false);
+  const now = at(today, "08:00");
+  expect(isDueSoon(entry("2026-12-01", false, "exam"), now, periods)).toBe(true);
+  expect(isDueSoon(entry("2026-12-01", true), now, periods)).toBe(false);
+  expect(isDueSoon(entry("2026-12-02"), now, periods)).toBe(false);
+  expect(isDueSoon(entry("2026-11-29"), now, periods)).toBe(false);
+  // Today in a lesson: due soon until the period ends at 09:05, then overdue
+  const inLesson = { ...entry(today), periodId: 2 };
+  expect(isDueSoon(inLesson, at(today, "09:04"), periods)).toBe(true);
+  expect(isDueSoon(inLesson, at(today, "09:05"), periods)).toBe(false);
+  // Today without a lesson: due soon all day
+  expect(isDueSoon(entry(today), at(today, "23:59"), periods)).toBe(true);
 });
 
 test("completePastEvents matches migration 0005", () => {
