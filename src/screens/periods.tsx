@@ -91,6 +91,7 @@ export default function PeriodsEditScreen() {
       title: t.school.periodGrid.removeLastConfirm.title,
       message: t.school.periodGrid.removeLastConfirm.message(used),
       confirmLabel: t.common.remove,
+      icon: "trash",
       onConfirm: remove,
     });
   };

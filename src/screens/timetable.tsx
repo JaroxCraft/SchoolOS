@@ -74,7 +74,7 @@ function lessonRows({
 
   const remove: RowAction = {
     label: t.common.remove,
-    icon: "minus.circle",
+    icon: "trash",
     destructive: true,
     onPress: onClear,
   };

@@ -6,6 +6,7 @@ import { Platform } from "react-native";
 
 import { SecondaryText } from "@/components/form-list";
 import { RowIcon } from "@/components/row-icon";
+import { TrashIcon } from "@/components/trash-icon";
 import { type Ink, useInk } from "@/hooks/use-ink";
 import { useSymbol } from "@/hooks/use-symbol";
 import type { RowSymbol } from "@/lib/row-action";
@@ -75,8 +76,8 @@ type ActionRowProps = {
 
 // A whole-row button with its label in the accent (or danger) color. A plain text button would
 // show the label in the text color on iOS and only take taps on the label itself.
-const coloredItem = (label: string, color: string, onPress: () => void, icon?: RowSymbol) => (
-  <ListItem onPress={onPress} leading={icon ? <RowIcon {...icon} /> : undefined}>
+const coloredItem = (label: string, color: string, onPress: () => void, leading?: ReactElement) => (
+  <ListItem onPress={onPress} leading={leading}>
     <Text textStyle={{ color }}>{label}</Text>
   </ListItem>
 );
@@ -84,7 +85,7 @@ const coloredItem = (label: string, color: string, onPress: () => void, icon?: R
 type IconActionRowProps = ActionRowProps & { icon?: RowSymbol };
 
 const actionItem = ({ label, onPress, icon }: IconActionRowProps, ink: Ink) =>
-  coloredItem(label, ink.accent, onPress, icon);
+  coloredItem(label, ink.accent, onPress, icon ? <RowIcon {...icon} /> : undefined);
 
 export const ActionRow: RowComponent<IconActionRowProps> = Object.assign(
   function ActionRowComponent(props: IconActionRowProps) {
@@ -94,7 +95,7 @@ export const ActionRow: RowComponent<IconActionRowProps> = Object.assign(
 );
 
 const destructiveItem = ({ label, onPress }: ActionRowProps, ink: Ink) =>
-  coloredItem(label, ink.danger, onPress);
+  coloredItem(label, ink.danger, onPress, <TrashIcon />);
 
 export const DestructiveRow: RowComponent<ActionRowProps> = Object.assign(
   function DestructiveRowComponent(props: ActionRowProps) {
