@@ -1,4 +1,5 @@
 import { ListItem, Row, Text } from "@expo/ui";
+import { Platform } from "react-native";
 
 import { EntryTypeIcon } from "@/components/entry-type-icon";
 import { RowActions } from "@/components/row-actions";
@@ -91,7 +92,11 @@ function entryItem({ entry, subject, now, periods }: EntryRowProps, ink: Ink) {
           </Text>
         </Row>
       }>
-      <Text numberOfLines={2} textStyle={entry.completed ? { color: ink.secondary } : undefined}>
+      {/* On iOS an explicit title color combined with a line limit left a seam under the first completed row. */}
+      <Text
+        numberOfLines={2}
+        style={entry.completed && Platform.OS === "ios" ? { opacity: 0.56 } : undefined}
+        textStyle={entry.completed && Platform.OS !== "ios" ? { color: ink.secondary } : undefined}>
         {entry.title}
       </Text>
     </ListItem>
