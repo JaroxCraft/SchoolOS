@@ -53,5 +53,7 @@ enabled under Settings → Actions → General.
 ## Dependencies
 
 Dependabot (`.github/dependabot.yml`) proposes weekly updates of the tooling, the landing page and
-the GitHub Actions. Expo and React Native packages follow the Expo SDK: update them with
-`bunx expo install --fix` or an SDK upgrade.
+the GitHub Actions. Expo and React Native packages follow the Expo SDK: every week
+`.github/workflows/expo-updates.yml` opens a pull request with `bun update expo` and
+`bunx expo install --fix` and starts CI on it, and opens an issue when a new SDK is out. SDK
+upgrades are done by hand.
