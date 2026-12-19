@@ -1,8 +1,9 @@
 # Weekly dependency updates. Commit prefixes follow Conventional Commits for Release Please:
 # chore(deps) for tooling, CI and the landing page (no release), fix(deps) for what ships in the
-# app (patch release). The Expo SDK decides the versions of Expo and React Native packages, so
-# they are updated with `bunx expo install --fix` or an SDK upgrade, not here. `labels: []` keeps
-# Dependabot from creating its own labels (dependencies, javascript, github_actions).
+# app (patch release). `labels: []` keeps Dependabot from creating its own labels (dependencies,
+# javascript, github_actions).
+# The Expo SDK decides the versions of Expo and React Native packages, so they are updated by
+# .github/workflows/expo-updates.yml, not here.
 version: 2
 updates:
   - package-ecosystem: bun

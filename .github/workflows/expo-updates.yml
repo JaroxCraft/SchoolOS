@@ -1,0 +1,67 @@
+name: Expo updates
+
+# Weekly, because Dependabot leaves the Expo and React Native packages to the Expo SDK
+# (.github/dependabot.yml).
+# update: updates expo within its SDK and aligns the other packages with `expo install --fix` in a
+# pull request. The built-in token starts no workflow, so the job starts CI on the branch itself.
+# sdk: opens an issue once per new Expo SDK; SDK upgrades stay manual.
+
+on:
+  schedule:
+    - cron: "15 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - name: Update expo within its SDK
+        run: bun update expo
+      - name: Align the packages with the SDK
+        run: bunx expo install --fix
+      - uses: peter-evans/create-pull-request@v8
+        id: pr
+        with:
+          branch: automation/expo-dependency-updates
+          delete-branch: true
+          title: "fix(deps): align Expo packages with SDK"
+          commit-message: "fix(deps): align Expo packages with SDK"
+          body: "`bun update expo` and `bunx expo install --fix`, run by `.github/workflows/expo-updates.yml`."
+      - name: Start CI on the pull request
+        if: steps.pr.outputs.pull-request-operation == 'created' || steps.pr.outputs.pull-request-operation == 'updated'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref automation/expo-dependency-updates
+
+  sdk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Open an issue for a new Expo SDK
+        run: |
+          current=$(jq -r .dependencies.expo package.json | tr -d '^~' | cut -d. -f1)
+          latest=$(npm view expo version | cut -d. -f1)
+          if [ "$latest" -le "$current" ]; then exit 0; fi
+          title="Expo SDK $latest major update available"
+          if [ "$(gh issue list --state all --search "\"$title\" in:title" --json number --jq length)" -eq 0 ]; then
+            gh issue create --title "$title" --body "Expo SDK $latest is out; the app uses SDK $current. Upgrade by hand: https://docs.expo.dev/workflow/upgrading-expo-sdk-walkthrough/"
+          fi
