@@ -1,5 +1,6 @@
-import { FieldGroup, Text } from "@expo/ui";
+import { Column, FieldGroup, Row, Spacer, Text } from "@expo/ui";
 
+import { EntryTypeIcon } from "@/components/entry-type-icon";
 import { DestructiveRow, DetailRow } from "@/components/rows";
 import { SheetDetails } from "@/components/sheet-form";
 import { SubjectDot } from "@/components/subject-dot";
@@ -12,9 +13,9 @@ import { t } from "@/i18n";
 import { confirmDelete, entryDeletion } from "@/lib/confirm-delete";
 import { formatDate, relativeDay } from "@/lib/dates";
 import { isDueSoon, isOverdue } from "@/lib/entry-status";
-import { ENTRY_TYPE_INFO } from "@/lib/entry-types";
+import { ENTRY_TYPE_INFO, NO_SUBJECT_LABEL } from "@/lib/entry-types";
 import { findById } from "@/lib/find";
-import { periodLabel, periodNumber } from "@/lib/schedule";
+import { periodLabel, periodNumber, periodRange } from "@/lib/schedule";
 import { NO_SUBJECT_COLOR } from "@/lib/subject-colors";
 import { typography } from "@/lib/typography";
 
@@ -25,8 +26,6 @@ type EntryDetailsProps = {
   onEdit: () => void;
 };
 
-// An entry as it opens from a list or a reminder, read-only; "Edit" turns the same sheet into its
-// form. The sections follow those of the form, without the fields that are empty.
 export function EntryDetails({ entry, subjects, periods, onEdit }: EntryDetailsProps) {
   const ink = useInk();
   const now = useNow();
@@ -38,11 +37,27 @@ export function EntryDetails({ entry, subjects, periods, onEdit }: EntryDetailsP
   const color = subject?.color ?? NO_SUBJECT_COLOR;
 
   return (
-    <SheetDetails title={entry.title} onEdit={onEdit}>
+    <SheetDetails title={info.label} onEdit={onEdit}>
       <FieldGroup.Section>
-        <Text {...typography("title2", { color: ink.label, bold: true })}>{entry.title}</Text>
-        <DetailRow symbol={info.symbol}>{info.label}</DetailRow>
-        {subject && <DetailRow leading={<SubjectDot color={color} />}>{subject.name}</DetailRow>}
+        <Column alignment="start" spacing={10} style={{ paddingVertical: 8 }}>
+          <Row alignment="center" spacing={8}>
+            <SubjectDot color={color} />
+            <Text {...typography("footnote", { color: ink.secondary, bold: true })}>
+              {subject?.name ?? NO_SUBJECT_LABEL}
+            </Text>
+            <Spacer flexible />
+            <EntryTypeIcon type={entry.type} />
+          </Row>
+          <Text {...typography("title2", { color: ink.label, bold: true })}>{entry.title}</Text>
+          {entry.description && <Text textStyle={{ color: ink.label }}>{entry.description}</Text>}
+        </Column>
+        <TaskCheckbox
+          label={t.entries.done}
+          value={entry.completed}
+          color={color}
+          ringColor={overdue ? ink.danger : undefined}
+          onValueChange={(completed) => checkOffEntry(entry, completed)}
+        />
       </FieldGroup.Section>
 
       <FieldGroup.Section title={t.entries.form.dueSection}>
@@ -55,7 +70,9 @@ export function EntryDetails({ entry, subjects, periods, onEdit }: EntryDetailsP
                 color: overdue ? ink.danger : soon ? ink.label : ink.secondary,
                 fontWeight: overdue || soon ? "700" : undefined,
               }}>
-              {relativeDay(entry.date, now.date)}
+              {overdue && entry.date === now.date
+                ? t.entries.overdue
+                : relativeDay(entry.date, now.date)}
             </Text>
           }>
           {formatDate(entry.date)}
@@ -64,27 +81,15 @@ export function EntryDetails({ entry, subjects, periods, onEdit }: EntryDetailsP
           <DetailRow symbol={{ sf: "clock", md: "schedule" }}>
             {t.entries.form.periodOption({
               period: periodLabel(periodNumber(periods, period.id)),
-              time: period.startTime,
+              time: periodRange(period),
             })}
           </DetailRow>
         )}
-        <TaskCheckbox
-          label={t.entries.done}
-          value={entry.completed}
-          color={color}
-          onValueChange={(completed) => checkOffEntry(entry, completed)}
-        />
       </FieldGroup.Section>
 
       {entry.topic && (
         <FieldGroup.Section title={t.entries.form.preparationSection}>
           <Text textStyle={{ color: ink.label }}>{entry.topic}</Text>
-        </FieldGroup.Section>
-      )}
-
-      {entry.description && (
-        <FieldGroup.Section title={t.entries.form.notesSection}>
-          <Text textStyle={{ color: ink.label }}>{entry.description}</Text>
         </FieldGroup.Section>
       )}
 

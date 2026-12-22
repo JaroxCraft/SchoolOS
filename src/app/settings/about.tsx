@@ -33,6 +33,7 @@ function confirmReset() {
     title: texts.resetConfirm.title,
     message: texts.resetConfirm.message,
     confirmLabel: texts.resetConfirm.confirm,
+    icon: "trash",
     onConfirm: () => {
       resetDatabase();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

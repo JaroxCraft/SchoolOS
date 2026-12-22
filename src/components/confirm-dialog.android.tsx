@@ -1,10 +1,14 @@
+import { Row } from "@expo/ui";
 import { AlertDialog, Host, Text, TextButton } from "@expo/ui/jetpack-compose";
 
+import { TrashIcon } from "@/components/trash-icon";
+import { useInk } from "@/hooks/use-ink";
 import { t } from "@/i18n";
 import { closeConfirmDialog, useConfirmDialog } from "@/lib/confirm-dialog-store";
 
 export function ConfirmDialog() {
   const options = useConfirmDialog();
+  const ink = useInk();
 
   if (!options) return null;
 
@@ -23,7 +27,14 @@ export function ConfirmDialog() {
               closeConfirmDialog();
               options.onConfirm();
             }}>
-            <Text>{options.confirmLabel}</Text>
+            {options.icon === "trash" ? (
+              <Row spacing={6} alignment="center">
+                <TrashIcon />
+                <Text color={ink.danger}>{options.confirmLabel}</Text>
+              </Row>
+            ) : (
+              <Text>{options.confirmLabel}</Text>
+            )}
           </TextButton>
         </AlertDialog.ConfirmButton>
         {!options.messageOnly && (
