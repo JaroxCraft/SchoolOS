@@ -121,6 +121,8 @@ export function scheduleReminders(reminders: Reminder[]) {
       await apply(reminders);
       applied = key;
     } catch (error) {
+      // The previous plan may already have been cancelled, even if the new one failed.
+      applied = "";
       console.warn("Could not schedule reminders", error);
     }
   });
