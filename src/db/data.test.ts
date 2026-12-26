@@ -430,7 +430,8 @@ describe("source", () => {
     const backup = exportData("backup", SOURCE);
     const parsed = parseTransferFile(JSON.stringify(backup), TODAY);
     expect(parsed).toMatchObject({ source: SOURCE });
-    expect(transferFileOrigin({ ...parsed, exportedAt: "2026-11-17T12:45:13.416Z" })).toEqual({
+    const exportedAt = new Date(2026, 10, 17, 12, 45).toISOString();
+    expect(transferFileOrigin({ ...parsed, exportedAt })).toEqual({
       date: "Di, 17. Nov.",
       version: "1.3.0",
     });
