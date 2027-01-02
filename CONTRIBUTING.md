@@ -37,7 +37,7 @@ fix(timetable): show classes in the correct time zone
 2. Merge it. [EAS](.eas/workflows/release.yml) uploads the iOS build to TestFlight and publishes the GitHub release with the Android APK. If the Android build fails, the release stays a draft: rerun the job.
 3. Add the build to the external TestFlight group in App Store Connect.
 
-JavaScript-only changes can ship over the air with the [update workflow](.eas/workflows/update.yml). Native changes need a release.
+JavaScript-only changes can ship over the air with the [update workflow](.eas/workflows/update.yml). It reaches both TestFlight and APK users, because the EAS channels `production` and `preview` both point to the `production` branch. Native changes need a release.
 
 ## Landing page deployment
 
