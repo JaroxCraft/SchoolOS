@@ -45,7 +45,7 @@
         "eslint-config-expo": "~58.0.4",
         "eslint-config-prettier": "^10.3.0",
         "eslint-plugin-prettier": "^5.5.7",
-        "pngjs": "^7.0.0",
+        "pngjs": "^8.0.0",
         "prettier": "^3.10.3",
         "typescript": "~6.0.3",
       },
@@ -1308,7 +1308,7 @@
 
     "plist": ["plist@3.1.1", "", { "dependencies": { "@xmldom/xmldom": "^0.9.10", "base64-js": "^1.5.1", "xmlbuilder": "^15.1.1" } }, "sha512-ZIfcLJC+7E7FBFnDxm9MPmt7D+DidyQ26lewieO75AdhA2ayMtsJSES0iWzqJQbcVRSrTufQoy0DR94xHue0oA=="],
 
-    "pngjs": ["pngjs@7.0.0", "", {}, "sha512-LKWqWJRhstyYo9pGvgor/ivk2w94eSjE3RGVuzLGlr3NmD8bf7RcYGze1mNdEHRP6TRP6rMuDHk5t44hnTRyow=="],
+    "pngjs": ["pngjs@8.0.0", "", {}, "sha512-/oxoJjG8TXfSgm6wXDWLGEwhGNvi0lKZk1fQ9K/8WskrXlFyUmMy1Zv0bO+9QPLbOMaiNZBJuepgFAdAYM4s4g=="],
 
     "possible-typed-array-names": ["possible-typed-array-names@1.1.0", "", {}, "sha512-/+5VFTchJDoVj3bhoqi6UeymcD00DAwb1nJwamzPvHEszJ4FpF6SNNbUbOS8yI56qHzdV8eK0qEfOSiodkTdxg=="],
 
