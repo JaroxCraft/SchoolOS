@@ -34,7 +34,7 @@
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",
-    "@types/bun": "^1.4.5",
+    "@types/bun": "^1.5.0",
     "@types/pngjs": "^6.0.5",
     "@types/react": "~19.3.0",
     "babel-plugin-inline-import": "^3.0.0",
