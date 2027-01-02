@@ -60,6 +60,16 @@ jobs:
         run: bun run typecheck
       - name: Tests
         run: bun run test
+      - name: Migrations match the schema
+        run: |
+          bun run db:generate
+          if [ -n "$(git status --porcelain drizzle)" ]; then
+            git status --short drizzle
+            echo "::error::src/db/schema.ts changed without a migration: run \"bun run db:generate\" and commit drizzle/"
+            exit 1
+          fi
+      - name: Bundle the app
+        run: bunx expo export --platform ios --platform android
 
   landing:
     name: landing
