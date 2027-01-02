@@ -2,12 +2,11 @@ name: CI
 
 # Runs on every pull request, and on master after a merge, since pull requests may pass on their own
 # but break together. The release and Expo update pull requests are opened with the built-in token,
-# which starts no workflow: run this workflow by hand on their branches before merging them
-# (CONTRIBUTING.md).
+# which starts no workflow: run this workflow and pr-title.yml by hand on their branches before
+# merging them (CONTRIBUTING.md).
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, edited]
   push:
     branches: [master]
   workflow_dispatch:
@@ -20,31 +19,6 @@ permissions:
   contents: read
 
 jobs:
-  # The squash commit takes the PR title, and Release Please turns it into the changelog and the
-  # TestFlight notes
-  pr-title:
-    name: pr-title
-    if: github.event_name != 'push'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
-    env:
-      GH_TOKEN: ${{ github.token }}
-      TITLE: ${{ github.event.pull_request.title }}
-    steps:
-      - name: Check the title against Conventional Commits
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
-            TITLE=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$GITHUB_REF_NAME" --json title --jq '.[0].title')
-          fi
-          echo "Title: $TITLE"
-          PATTERN='^(feat|fix|perf|revert|docs|refactor|test|build|ci|chore|style)(\([a-z0-9-]+\))?!?: .+'
-          if ! printf '%s' "$TITLE" | grep -Eq "$PATTERN"; then
-            echo "::error::The title must follow Conventional Commits, e.g. \"feat(agenda): filter by subject\" (see CONTRIBUTING.md)"
-            exit 1
-          fi
-
   app:
     name: app
     runs-on: ubuntu-latest

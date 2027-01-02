@@ -28,10 +28,11 @@ fix(timetable): show classes in the correct time zone
 
 [Release Please](https://github.com/googleapis/release-please) maintains a release pull request with the version and changelog; don’t edit either by hand. To release:
 
-1. Start CI on the pull request, which doesn’t run by itself:
+1. Start the checks on the pull request, which don’t run by themselves:
 
    ```sh
    gh workflow run ci.yml --ref release-please--branches--master--components--schoolos
+   gh workflow run pr-title.yml --ref release-please--branches--master--components--schoolos
    ```
 
 2. Merge it. [EAS](.eas/workflows/release.yml) uploads the iOS build to TestFlight and publishes the GitHub release with the Android APK. If the Android build fails, the release stays a draft: rerun the job.

@@ -1,0 +1,39 @@
+name: PR title
+
+# The squash commit takes the PR title, and Release Please turns it into the changelog and the
+# TestFlight notes. Separate from ci.yml, so editing a title or description doesn't run all of CI.
+# Also runs on new commits, since the required check belongs to the latest commit. Run it by hand
+# together with ci.yml on the release and Expo update pull requests.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  workflow_dispatch:
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  pr-title:
+    name: pr-title
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TITLE: ${{ github.event.pull_request.title }}
+    steps:
+      - name: Check the title against Conventional Commits
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            TITLE=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$GITHUB_REF_NAME" --json title --jq '.[0].title')
+          fi
+          echo "Title: $TITLE"
+          PATTERN='^(feat|fix|perf|revert|docs|refactor|test|build|ci|chore|style)(\([a-z0-9-]+\))?!?: .+'
+          if ! printf '%s' "$TITLE" | grep -Eq "$PATTERN"; then
+            echo "::error::The title must follow Conventional Commits, e.g. \"feat(agenda): filter by subject\" (see CONTRIBUTING.md)"
+            exit 1
+          fi

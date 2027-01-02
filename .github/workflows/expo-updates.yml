@@ -3,7 +3,8 @@ name: Expo updates
 # Weekly, because Dependabot leaves the Expo and React Native packages to the Expo SDK
 # (.github/dependabot.yml).
 # update: updates expo within its SDK and aligns the other packages with `expo install --fix` in a
-# pull request. The built-in token starts no workflow: run CI by hand on its branch before merging.
+# pull request. The built-in token starts no workflow: run ci.yml and pr-title.yml by hand on its
+# branch before merging.
 # sdk: opens an issue once per new Expo SDK; SDK upgrades stay manual.
 
 on:
