@@ -3,7 +3,7 @@ name: Expo updates
 # Weekly, because Dependabot leaves the Expo and React Native packages to the Expo SDK
 # (.github/dependabot.yml).
 # update: updates expo within its SDK and aligns the other packages with `expo install --fix` in a
-# pull request. The built-in token starts no workflow, so the job starts CI on the branch itself.
+# pull request. The built-in token starts no workflow: run CI by hand on its branch before merging.
 # sdk: opens an issue once per new Expo SDK; SDK upgrades stay manual.
 
 on:
@@ -18,7 +18,6 @@ jobs:
   update:
     runs-on: ubuntu-latest
     permissions:
-      actions: write
       contents: write
       pull-requests: write
     steps:
@@ -31,18 +30,12 @@ jobs:
       - name: Align the packages with the SDK
         run: bunx expo install --fix
       - uses: peter-evans/create-pull-request@v8
-        id: pr
         with:
           branch: automation/expo-dependency-updates
           delete-branch: true
           title: "fix(deps): align Expo packages with SDK"
           commit-message: "fix(deps): align Expo packages with SDK"
           body: "`bun update expo` and `bunx expo install --fix`, run by `.github/workflows/expo-updates.yml`."
-      - name: Start CI on the pull request
-        if: steps.pr.outputs.pull-request-number
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref automation/expo-dependency-updates
 
   sdk:
     runs-on: ubuntu-latest
