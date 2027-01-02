@@ -1,7 +1,9 @@
-import { Checkbox } from "@expo/ui";
-import { Checkbox as ComposeCheckbox } from "@expo/ui/jetpack-compose";
-import { semantics } from "@expo/ui/jetpack-compose/modifiers";
+import { Checkbox, Row, Text } from "@expo/ui/jetpack-compose";
+import { defaultMinSize, semantics, toggleable } from "@expo/ui/jetpack-compose/modifiers";
 import * as Haptics from "expo-haptics";
+
+// Material's minimum touch target, which a checkbox without its own tap loses
+const MIN_TOUCH_TARGET = 48;
 
 export type TaskCheckboxProps = {
   value: boolean;
@@ -31,14 +33,31 @@ export function TaskCheckbox({
     onValueChange(checked);
   };
 
-  if (label) return <Checkbox value={value} onValueChange={toggle} label={label} />;
+  // Compose's Checkbox, as the universal one takes no colors
+  const colors = ringColor ? { uncheckedColor: ringColor } : undefined;
 
-  // Without a label the universal Checkbox is Compose's, which takes the colors directly
+  if (label) {
+    // The whole row takes the tap, like in the universal Checkbox
+    return (
+      <Row
+        verticalAlignment="center"
+        horizontalArrangement={{ spacedBy: 8 }}
+        modifiers={[toggleable(value, () => toggle(!value), { role: "checkbox" })]}>
+        <Checkbox
+          value={value}
+          colors={colors}
+          modifiers={[defaultMinSize({ minWidth: MIN_TOUCH_TARGET, minHeight: MIN_TOUCH_TARGET })]}
+        />
+        <Text>{label}</Text>
+      </Row>
+    );
+  }
+
   return (
-    <ComposeCheckbox
+    <Checkbox
       value={value}
       onCheckedChange={toggle}
-      colors={ringColor ? { uncheckedColor: ringColor } : undefined}
+      colors={colors}
       modifiers={
         accessibilityLabel ? [semantics({ contentDescription: accessibilityLabel })] : undefined
       }
