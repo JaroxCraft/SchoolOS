@@ -1,5 +1,6 @@
 import { DropdownMenuItem, Text } from "@expo/ui/jetpack-compose";
 
+import { TrashIcon } from "@/components/trash-icon";
 import { useInk } from "@/hooks/use-ink";
 import type { RowAction } from "@/lib/row-action";
 
@@ -20,6 +21,11 @@ export function ActionMenuItems({ actions, onClose }: ActionMenuItemsProps) {
         onClose();
         action.onPress();
       }}>
+      {action.icon === "trash" && (
+        <DropdownMenuItem.LeadingIcon>
+          <TrashIcon />
+        </DropdownMenuItem.LeadingIcon>
+      )}
       <DropdownMenuItem.Text>
         <Text
           color={action.destructive ? ink.danger : ink.label}

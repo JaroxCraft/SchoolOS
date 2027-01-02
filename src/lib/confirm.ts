@@ -11,6 +11,7 @@ export type ConfirmOptions = {
   // An action the user started that deletes or discards data: an action sheet on iOS instead of
   // an alert (default true); Android shows the same dialog either way
   destructive?: boolean;
+  icon?: "trash";
   messageOnly?: boolean;
 };
 

@@ -12,6 +12,7 @@ export function confirmDelete({ title, message, onDelete }: Deletion, allowLeave
     title,
     message,
     confirmLabel: t.common.delete,
+    icon: "trash",
     onConfirm: async () => {
       allowLeave?.();
       router.back();
@@ -46,7 +47,14 @@ export function deleteAction({ title, message, onDelete }: Deletion): RowAction 
     icon: "trash",
     destructive: true,
     asksFirst: true,
-    onPress: () => confirm({ title, message, confirmLabel: t.common.delete, onConfirm: onDelete }),
+    onPress: () =>
+      confirm({
+        title,
+        message,
+        confirmLabel: t.common.delete,
+        icon: "trash",
+        onConfirm: onDelete,
+      }),
   };
 }
 
