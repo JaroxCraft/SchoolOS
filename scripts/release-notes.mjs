@@ -16,7 +16,7 @@ export function testerNotes(body) {
     .map((line) =>
       line
         .replace(/^###\s+/, "")
-        .replace(/\s*\(\[[^\]]*\]\([^)]*\)\)/g, "")
+        .replace(/\s*\(\[[^\]]*\]\([^)]*\)(, \[[^\]]*\]\([^)]*\))*\)/g, "")
         .replace(/\*\*([^*]+):\*\*/, "$1:")
         .replace(/^\* /, "- ")
         .trimEnd()
