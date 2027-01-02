@@ -1,12 +1,15 @@
 name: CI
 
-# Runs on every pull request. The release and Expo update pull requests are opened with the built-in
-# token, which starts no workflow: run this workflow by hand on their branches before merging them
+# Runs on every pull request, and on master after a merge, since pull requests may pass on their own
+# but break together. The release and Expo update pull requests are opened with the built-in token,
+# which starts no workflow: run this workflow by hand on their branches before merging them
 # (CONTRIBUTING.md).
 
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [master]
   workflow_dispatch:
 
 concurrency:
@@ -21,6 +24,7 @@ jobs:
   # TestFlight notes
   pr-title:
     name: pr-title
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: read
